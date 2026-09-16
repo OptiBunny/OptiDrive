@@ -5,14 +5,19 @@
 SERVICE = Test Drive Enhanced
 
 # Variables
-BUILD_DIR = build
+BUILD_DIR ?= build
+ifeq ($(strip $(BUILD_DIR)),)
+$(error BUILD_DIR must not be empty)
+endif
 BUILD_TYPE ?= Release
 GENERATOR ?= Ninja
-CMAKE = cmake
-GAME_DIR ?= Game
-SCALE ?=
-RES_SCALE ?=
-FRAME_RATE ?=
+CMAKE ?= cmake
+# Accept the lowercase run options from Felipe's fork. Uppercase options take precedence.
+game_dir ?= Game
+GAME_DIR ?= $(game_dir)
+SCALE ?= $(scale)
+RES_SCALE ?= $(res_scale)
+FRAME_RATE ?= $(frame_rate)
 ARGS ?=
 
 ifeq ($(OS),Windows_NT)
@@ -32,7 +37,7 @@ BIN = $(BUILD_DIR)/testdrive-enhanced$(EXE)
 SDL_CFLAGS := $(shell pkg-config --cflags sdl3 2>/dev/null)
 SYNTAX_FLAGS = -std=c11 -Wall -Wextra -Wno-unused-parameter -fno-strict-aliasing -Isrc $(SDL_CFLAGS)
 
-.PHONY: help configure build check run syntax clean
+.PHONY: help configure build rebuild check run syntax clean
 
 # ── Environment ──────────────────────────────────────────────────────────────
 
@@ -42,33 +47,39 @@ help: ## Print this help message
 	@grep -E '^[-a-zA-Z0-9_\.\/]+:.*?## .*$$' $(MAKEFILE_LIST) | \
 		awk 'BEGIN {FS = ":.*?## "}; \
 		{printf "  \033[36m%-26s\033[0m %s\n", $$1, $$2}'
+	@printf '\nExample with lowercase options\n  make run game_dir=Game scale=3 res_scale=4 frame_rate=60 bios-keys=1\n'
 
-# A failed configure still writes CMakeCache.txt. Remove it on failure, or the
-# next build would find a cache, skip configuring, and run the build tool on a
-# tree with no build files ("ninja: error: loading 'build.ninja'").
+# Discard the cache if initial configuration fails so the next build retries. Leave
+# pre-existing caches alone, including those belonging to another project.
 configure: ## Configure the CMake build tree (usage: make configure [BUILD_TYPE=Debug] [GENERATOR="Unix Makefiles"])
-	$(CMAKE) -S . -B $(BUILD_DIR) -G "$(GENERATOR)" $(if $(CMAKE_C_COMPILER),-DCMAKE_C_COMPILER=$(CMAKE_C_COMPILER)) -DCMAKE_BUILD_TYPE=$(BUILD_TYPE) \
-		|| { rm -f $(BUILD_DIR)/CMakeCache.txt; exit 1; }
+	had_cache=no; test ! -f "$(BUILD_DIR)/CMakeCache.txt" || had_cache=yes; \
+	$(CMAKE) -S . -B "$(BUILD_DIR)" -G "$(GENERATOR)" $(if $(CMAKE_C_COMPILER),-DCMAKE_C_COMPILER="$(CMAKE_C_COMPILER)") -DCMAKE_BUILD_TYPE="$(BUILD_TYPE)" \
+		|| { test "$$had_cache" = yes || rm -f "$(BUILD_DIR)/CMakeCache.txt"; exit 1; }
 
-# Configure once, on demand. CMake re-runs itself when CMakeLists.txt changes,
-# so only a change to BUILD_TYPE or GENERATOR needs an explicit `make configure`.
-$(BUILD_DIR)/CMakeCache.txt:
+# Configure on demand. Escape spaces in the file target for Make itself.
+empty :=
+space := $(empty) $(empty)
+cache_file := $(subst $(space),\ ,$(BUILD_DIR))/CMakeCache.txt
+$(cache_file):
 	@$(MAKE) --no-print-directory configure
 
 # ── Stage 1 · Build (CMake + Ninja) ──────────────────────────────────────────
 
-build: $(BUILD_DIR)/CMakeCache.txt ## [STEP 1] Build the game binary (usage: make build [BUILD_TYPE=Debug])
-	$(CMAKE) --build $(BUILD_DIR)
+build: $(cache_file) ## [STEP 1] Build the game binary (usage: make build [BUILD_TYPE=Debug])
+	$(CMAKE) --build "$(BUILD_DIR)"
+
+rebuild: configure ## Reconfigure and recompile all targets without deleting unrelated files
+	$(CMAKE) --build "$(BUILD_DIR)" --clean-first
 
 # ── Stage 2 · Check (load TDEGA.EXE, no window) ──────────────────────────────
 
 check: build ## [STEP 2] Verify TDEGA.EXE loads and exit, without opening a window (usage: make check [GAME_DIR=Game])
-	$(BIN) --game-dir "$(GAME_DIR)" --check
+	"$(BIN)" --game-dir "$(GAME_DIR)" --check
 
 # ── Stage 3 · Run ────────────────────────────────────────────────────────────
 
 run: build ## [STEP 3] Run the game (usage: make run [GAME_DIR=Game] [SCALE=3] [RES_SCALE=4] [FRAME_RATE=60] [ARGS="--bios-keys"])
-	$(BIN) --game-dir "$(GAME_DIR)" $(if $(SCALE),--scale $(SCALE)) $(if $(RES_SCALE),--res-scale $(RES_SCALE)) $(if $(FRAME_RATE),--frame-rate $(FRAME_RATE)) $(ARGS)
+	"$(BIN)" --game-dir "$(GAME_DIR)" $(if $(SCALE),--scale $(SCALE)) $(if $(RES_SCALE),--res-scale $(RES_SCALE)) $(if $(FRAME_RATE),--frame-rate $(FRAME_RATE)) $(if $(filter 1,$(bios-keys)),--bios-keys) $(ARGS)
 
 # ── Development ───────────────────────────────────────────────────────────────
 
@@ -88,6 +99,14 @@ syntax: ## Syntax-check sources without linking (usage: make syntax [FILE=src/ho
 	done
 	@echo "Syntax check complete."
 
-clean: ## Remove the build directory and generated binaries
-	rm -rf $(BUILD_DIR)
+clean: ## Remove build/ or clean generated targets in a custom BUILD_DIR
+ifeq ($(BUILD_DIR),build)
+	rm -rf build
+else
+	@if [ -f "$(BUILD_DIR)/CMakeCache.txt" ]; then \
+		grep -Fqx "CMAKE_HOME_DIRECTORY:INTERNAL=$(CURDIR)" "$(BUILD_DIR)/CMakeCache.txt" \
+			|| { echo "The build directory belongs to another source tree." >&2; exit 1; }; \
+		$(CMAKE) --build "$(BUILD_DIR)" --target clean; \
+	fi
+endif
 	@echo "Cleanup complete."
