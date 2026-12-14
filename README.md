@@ -8,7 +8,7 @@ OptiDrive is an independent fork of [Krzysztof Kania’s Test Drive Enhanced v1.
 
 **Bring your own game files.** Both modes need the original DOS EGA game. Amiga features and Amiga rules also need your Amiga disk. Neither ZIP includes game data, disk images or saved scores.
 
-Choose the Windows x64 ZIP for **v1.2.0-r1** on [OptiDrive Releases](https://github.com/OptiBunny/OptiDrive/releases). The word `unofficial` in the filenames identifies this independent fork.
+Until **v1.2.0-r1** is published, follow the [build instructions](#build) to run OptiDrive from source. Once the Windows x64 ZIPs appear on [OptiDrive Releases](https://github.com/OptiBunny/OptiDrive/releases), choose a package below. The word `unofficial` in the filenames identifies this independent fork.
 
 | Package | What you get |
 |---|---|
