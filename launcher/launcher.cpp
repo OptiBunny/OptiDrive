@@ -216,6 +216,7 @@ LauncherFrame::LauncherFrame()
         wxMax(MIN_SCALE, wxMin(MAX_SCALE, settings::GetInt(SECTION, "Scale", DEFAULT_SCALE))) - MIN_SCALE);
     fullscreen_->SetValue(settings::GetInt(SECTION, "Fullscreen", 0) != 0);
     biosKeys_->SetValue(settings::GetInt(SECTION, "BiosKeys", 0) != 0);
+    mouse_->SetValue(settings::GetInt(SECTION, "Mouse", 0) != 0);
     for (int i = 0; i < AMIGA_FEATURE_COUNT; ++i)
         features_[i]->SetValue(settings::GetInt(SECTION, AMIGA_FEATURES[i].setting, 1) != 0);
     UpdateAllBox();
@@ -336,9 +337,13 @@ wxWindow* LauncherFrame::CreateOptionsPage(wxWindow* parent) {
     biosKeys_ = new wxCheckBox(page, wxID_ANY, "Original &keyboard handling");
     biosKeys_->SetToolTip("Driving keys act only through the keyboard's key repeat, exactly like the original. "
                           "When off, keys act for as long as they are held.");
+    mouse_ = new wxCheckBox(page, wxID_ANY, "&Mouse controls");
+    mouse_->SetToolTip("Move the pointer to steer. Hold the left mouse button on the road to accelerate. "
+                       "Click the dashboard controls to change gears or hold BRAKE to slow down.");
 
     auto* all = new wxBoxSizer(wxVERTICAL);  // one section, so no heading
     all->Add(biosKeys_, 0, wxLEFT | wxRIGHT | wxTOP, margin);
+    all->Add(mouse_, 0, wxLEFT | wxRIGHT | wxTOP, margin);
     all->Add(CreatePageButtons(page, nullptr, "settings"), 0, wxEXPAND | wxALL, margin);
     page->SetSizer(all);
     return page;
@@ -667,6 +672,7 @@ void LauncherFrame::Play() {
     options.scale = scale_->GetSelection() + MIN_SCALE;
     options.fullscreen = fullscreen_->GetValue();
     options.biosKeys = biosKeys_->GetValue();
+    options.mouse = mouse_->GetValue();
     options.resScale = look_.resScale;
     options.spriteMax = look_.spriteMax;
     options.frameRate = look_.frameRate;
@@ -693,6 +699,7 @@ void LauncherFrame::Save() {
     settings::SetInt(SECTION, "Scale", scale_->GetSelection() + MIN_SCALE);
     settings::SetInt(SECTION, "Fullscreen", fullscreen_->GetValue() ? 1 : 0);
     settings::SetInt(SECTION, "BiosKeys", biosKeys_->GetValue() ? 1 : 0);
+    settings::SetInt(SECTION, "Mouse", mouse_->GetValue() ? 1 : 0);
     for (int i = 0; i < AMIGA_FEATURE_COUNT; ++i)
         settings::SetInt(SECTION, AMIGA_FEATURES[i].setting, features_[i]->GetValue() ? 1 : 0);
     SaveLook(look_);
