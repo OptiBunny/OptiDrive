@@ -1,23 +1,37 @@
-# Changelog
+# OptiDrive changelog
 
-## OptiDrive v1.2.0-r1 (unreleased)
+## v1.2.0-r1
+
+### Game rules and high scores
+
+- Choose **PC** or **Amiga** in **Game settings → Version** to select matching rules. You can override **Game rules** before clicking **Apply**, or pass `--rules dos` or `--rules amiga` on the command line.
+- DOS keeps the original scoring and requires a 50 mph average at each stop. Amiga uses the scoring formula and stage time limits from the Amiga disk. Both use the Enhanced driving clock and award two extra lives at a qualifying stop.
+- DOS keeps existing scores in `SCORES`. Amiga saves to `SCORES.AMG` in the same DOS game folder. Changing the menus or graphics alone leaves the score table unchanged. Cancelling name entry leaves both files untouched.
+
+### Menus and gas stations
+
+- **Amiga menu** selects the Amiga showroom, gas station and replay menu together. The DOS menu keeps the DOS station.
+- Fixed a crash after choosing a car in the Amiga showroom. The DOS station now looks up the current car at every stop, including after a replay or a change of car.
+- Returning to the Amiga title clears the previous driving frame, even when you skip the intro.
+
+Thanks to [pillowcloud](https://github.com/kylofon/testdrive-enhanced/pull/4) for diagnosing the archive and screen problems and showing how to select the station, match the car to its archive and clear the screen during the transition.
 
 ### Optional mouse controls
 
-- Enable **Mouse controls** in the launcher or pass `--mouse` to steer, shift, brake and navigate with the left button. The default controls and display stay the same.
-- Choose cars and replay options in the PC and Amiga menus. Enter high scores with the clickable keyboard or the original editing keys.
-- Added `make rebuild`, lowercase run options and a fix for a linker warning on Apple Silicon.
+- The full Windows package adds one-button driving, clickable dashboard controls, navigation in both menu styles and an on-screen keyboard for high scores. Enable **Mouse controls** in **Game settings → Options** or use `--mouse`. The default controls stay the same.
+- Leaving the game area, losing focus or overflowing the input queue clears pending clicks and shifts. An uninterrupted double-click on the road still pauses the drive.
 
-Thanks to [Felipe dos Santos](https://github.com/felipe-dos-santos81/testdrive-enhanced/tree/903269eae9fb7368ef0449b84cc165ed7f48c2b1) for the mouse controls, dashboard buttons, menu navigation, high-score keyboard and build improvements that OptiDrive adapts.
+### Builds and compatibility
 
-### Game rules, scores and gas stations
+- The full launcher shows **OptiDrive v1.2.0-r1** in About. The game-only ZIP works with the original Test Drive Enhanced v1.2.0 launcher and omits mouse controls.
+- Added `make rebuild` and lowercase run options, and fixed an Apple Silicon linker warning.
+- Cleared two Clang warnings in the Amiga simulation and PC speaker timer. Both Windows game executables remained byte-identical across this cleanup.
 
-- Choose **DOS** or **Amiga** under **Game settings → Version → Game rules** or pass `--rules dos` or `--rules amiga`. DOS uses the original scoring and 50 mph minimum. Amiga uses the Amiga scoring formula and stage time limits. Both use the Enhanced clock and two-life bonus.
-- DOS keeps high scores in `SCORES`. Amiga starts with a separate table in `SCORES.AMG`. Cancelling name entry leaves both files untouched.
-- The Amiga menu option selects the Amiga gas station along with the showroom and replay menu. The DOS menu keeps the DOS station.
-- The DOS station looks up the current car at every stop to avoid a missing or stale archive name. Returning to the Amiga title clears the previous driving frame.
+Thanks to [Felipe dos Santos](https://github.com/felipe-dos-santos81) for the [original Makefile](https://github.com/kylofon/testdrive-enhanced/pull/1) and the [mouse controls, score keyboard and build improvements](https://github.com/felipe-dos-santos81/testdrive-enhanced/tree/903269eae9fb7368ef0449b84cc165ed7f48c2b1) adapted here. Four of the original mouse commits credit Claude Fable 5.1 as coauthor.
 
-Thanks to [pillowcloud](https://github.com/kylofon/testdrive-enhanced/pull/4) for diagnosing the archive and screen problems and showing how to select the station and match the car.
+---
+
+The entries below describe the upstream Test Drive Enhanced releases.
 
 ## v1.2.0
 
