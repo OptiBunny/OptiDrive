@@ -752,8 +752,11 @@ static Label sim_traffic_update(Reg *r)
         } else {
             r->bx = DSW(DS_speed_limit_idx);
             r->ax = DSW(DS_traffic_speed_table + r->bx);
-            if (sim_amiga_rules())                         /* AMIGA traffic speed, signs */
-                r->ax = sim_amiga_traffic_speed(r->ax, (u16)(DSW(r->si + 6) / 40), true);
+            if (sim_amiga_rules()) {                       /* AMIGA traffic speed, signs */
+                /* Same-direction sprites use slots 5..9 for car types 0..4. */
+                u16 slot = (u16)(DSW(r->si + 6) / 40);
+                r->ax = sim_amiga_traffic_speed(r->ax, (u16)(slot - 5), true);
+            }
         }
         r->bx = DSW(r->si);
         int t = (s16)DSW(r->si + 2) - (s16)r->ax;
