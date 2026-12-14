@@ -845,7 +845,7 @@ void LauncherFrame::ChangeKey(int action) {
 
 void LauncherFrame::About() {
     const wxString title = wxString("About ") + APP_TITLE;
-    const wxString heading = wxString(APP_TITLE) + " " + APP_VERSION_TEXT;
+    const wxString heading = "OptiDrive " APP_VERSION_TEXT;
     const wxString blurb = "Starts testdrive-enhanced, Test Drive (Accolade, 1987) on SDL3 with a smooth, "
                            "high-resolution road view, and the Amiga release's features to mix in.";
 #ifdef __WXMSW__

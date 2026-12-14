@@ -127,7 +127,7 @@ static void shift_effects(void)
 
 void engine_update(void)                                 /* 0x20826 */
 {
-    s32 f;                                               /* D0: this frame's force */
+    s32 f = 0;                                           /* D0: only powered driving adds force before drag */
     u16 d1_hi = 0;                                       /* see the drag note below */
     int clutch = 0;
 
@@ -136,7 +136,7 @@ void engine_update(void)                                 /* 0x20826 */
     else if ((s16)D16(D_gear) == 0) {
         SETD32(D_speed, (s32)D32(D_speed) - 0x7FFF);     /* neutral loses speed; no clamp here */
         if ((s16)D16(D_pedal) <= 0) clutch = 1;
-        else { SETD16(D_rpm, D16(D_rpm) + 0x1F4); f = 0; goto apply; }   /* free revving: +500 rpm */
+        else { SETD16(D_rpm, D16(D_rpm) + 0x1F4); goto apply; }   /* free revving: +500 rpm */
     } else if ((s16)D16(D_pedal) > 0) {
         rpm_from_speed();
         u16 i = (u16)(D16(D_rpm) >> 7);                  /* the torque index is NOT clamped */
@@ -155,7 +155,6 @@ void engine_update(void)                                 /* 0x20826 */
         s32 s = (s32)D32(D_speed) - 0x42000;             /* brake: 4.125 mph per frame */
         SETD32(D_speed, s < 0 ? 0 : s);
         rpm_from_speed();
-        f = 0;
         goto apply;
     }
 
@@ -165,7 +164,6 @@ void engine_update(void)                                 /* 0x20826 */
             s32 s = (s32)D32(D_speed) - 0x42000;
             SETD32(D_speed, s < 0 ? 0 : s);
         }
-        f = 0;
     }
 
 apply:                                                   /* 0x208C2 */

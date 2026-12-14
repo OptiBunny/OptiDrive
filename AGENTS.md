@@ -18,6 +18,8 @@ Use disposable copies of legally obtained game data. On Windows, `build\testdriv
 
 ## Review and distribution
 
+The first OptiDrive release targets `v1.2.0-r1`. Keep the revision in `launcher/version.h` fixed across development builds. Advance it once per published OptiDrive release. Use commit IDs or checksums to distinguish builds.
+
 Keep original game data, disk images, scores, local settings, captures and build output out of source control. Verify the contents of any proposed package and retain license and dependency notices. Exclude repository review guides from packages. Do not run upstream publishing workflows for this fork.
 
 Describe the behavior changed, tests run and remaining gaps in the pull request. Credit adapted work in the changelog with the relevant change. Review file handling against [the security model](SECURITY_MODEL.md) and follow [the reporting guidance](SECURITY.md) for sensitive findings.

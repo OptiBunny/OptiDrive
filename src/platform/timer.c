@@ -5,9 +5,8 @@
 #include "../host.h"
 #include "../symbols.h"
 
-/* ---- host-side hardware shadows (not game state: they model PIT channel 2 and port 61h) */
+/* The host tracks the port 61h speaker gate through host_speaker(). */
 static u16 spk_divisor;           /* last value latched into PIT channel 2 */
-static u8  spk_port61;            /* bits 0-1 of port 61h (gate + speaker data) */
 static bool timer_hooked;         /* INT 8 vector == CS:6A1F (checked by 0x694A) */
 static void (*driving_isr)(void);
 
@@ -19,14 +18,12 @@ static void (*driving_isr)(void);
 
 static void spk_off(void)                       /* in al,61h ; and al,0FCh ; out 61h,al */
 {
-    spk_port61 &= (u8)~3;
     host_speaker(spk_divisor, false);
 }
 
 static void spk_note(u16 divisor)               /* out 42h lo/hi ; port 61h |= 3 */
 {
     spk_divisor = divisor;
-    spk_port61 |= 3;
     host_speaker(spk_divisor, true);
 }
 

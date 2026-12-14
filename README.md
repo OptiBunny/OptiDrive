@@ -20,6 +20,8 @@ OptiDrive is a fork of [Test Drive Enhanced](https://github.com/kylofon/testdriv
 
 ## How to play (Windows)
 
+The first OptiDrive release is in development as **v1.2.0-r1**. The launcher's **About** dialog shows this version.
+
 For [optional mouse controls](#mouse-controls), the gas station fixes and [Game rules](#game-rules),
 [build OptiDrive from source](#build)
 and run the game and launcher from the same build. The upstream v1.2.0
