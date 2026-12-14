@@ -40,7 +40,8 @@ struct GameOptions {
     bool spriteMax = true;  // --sprite-detail max (else auto)
     int frameRate = 60;     // --frame-rate: frames a second while driving (0 = as fast as possible)
     wxString keys;          // --keys: the keys not on their defaults (keys::Argument)
-    wxString amiga;         // --amiga: the features chosen, comma separated; empty = the PC version
+    wxString rules;         // --rules: dos, amiga or empty to use the game default
+    wxString amiga;         // --amiga: the selected features, comma separated
     wxString amigaDisk;     // --amiga-disk
 };
 

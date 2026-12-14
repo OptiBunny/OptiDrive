@@ -61,7 +61,8 @@ private:
 #endif
 
     bool AmigaChosen() const;
-    // Shows the Amiga disk row and enables Game settings > Amiga features for the Amiga version.
+    bool NeedsAmigaDisk() const;
+    // Rules can also require the Amiga disk when playing the PC version.
     void ShowVersion();
     // Checks the folders and the program and enables Play to match.
     void UpdateState();
@@ -89,6 +90,7 @@ private:
     wxSimplebook* book_ = nullptr;
     wxRadioButton* pc_ = nullptr;
     wxRadioButton* amigaVersion_ = nullptr;
+    wxChoice* rules_ = nullptr;
     wxTextCtrl* folder_ = nullptr;
     wxStaticText* diskLabel_ = nullptr;
     wxTextCtrl* disk_ = nullptr;

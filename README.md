@@ -20,9 +20,15 @@ OptiDrive is a fork of [Test Drive Enhanced](https://github.com/kylofon/testdriv
 
 ## How to play (Windows)
 
-You need the files of the original DOS *Test Drive*. They are not included.
+For the gas station fixes and [Game rules](#game-rules), [build OptiDrive from source](#build)
+and run the game and launcher from the same build. The upstream v1.2.0 download predates these changes.
+See the [changelog](CHANGELOG.md) for details.
 
-1. Open the [latest release](https://github.com/kylofon/testdrive-enhanced/releases/latest) and download
+You need your own original DOS *Test Drive* files. Amiga features and Amiga rules also require the Amiga disk.
+
+### Using the upstream Windows release
+
+1. Open the [upstream releases](https://github.com/kylofon/testdrive-enhanced/releases/latest) and download
    `testdrive-enhanced-…-win64.zip`.
 2. Put your original game files in a folder named `Game`.
 3. Open the zip. Copy everything inside its `testdrive-enhanced-…-win64` folder into the folder that holds
@@ -44,14 +50,14 @@ You need the files of the original DOS *Test Drive*. They are not included.
 
 Keep the folder somewhere you can save files, such as Documents or the Desktop, not Program Files. The game
 saves its high scores in `Game`. If Windows says "Windows protected your PC", click **More info**, then
-**Run anyway**. Press Alt+Enter for fullscreen. The keys are listed under [Controls](#controls-from-the-original).
+**Run anyway**. Press Alt+Enter for fullscreen. The keys are listed under [Controls](#controls).
 If driving stutters on an older PC, see `--res-scale` under [Run](#run).
 
 ## Requirements
 
-* Your game files in a folder. The game needs `TDEGA.EXE`, `CARS.TXT`, `SCORES`, `TDSND.SND`, the `*.PES`
+* Your game files in a folder. The game needs `TDEGA.EXE`, `CARS.TXT`, `TDSND.SND`, the `*.PES`
   archives and the car `*.BIN` / `*.SS` files. By default it looks in `Game` under the working directory.
-* For the Amiga features, the Amiga release's disk too: the `.adf`, a folder holding it, or a folder with the files
+* For Amiga features or Amiga rules, supply the Amiga disk as the `.adf`, a folder holding it, or a folder with the files
   from it (default `Game Amiga`).
 * For compiling, CMake 3.24+, a C11 compiler and SDL 3. The launcher needs a C++17 compiler and wxWidgets 3.2 (it is left out
   when wxWidgets isn't found, or with `-DTDE_LAUNCHER=OFF`).
@@ -90,6 +96,7 @@ Or `make run GAME_DIR=Game SCALE=3`.
 | `--fullscreen` | Start in full screen |
 | `--keys NAME=CODE,...` | Key bindings while driving (the launcher's Game settings > Key bindings; names in `src/keybind.c`) |
 | `--amiga LIST` | Amiga features: `all`, or any of `intro,menu,dashboards,music,projection,sky,cliffs,traffic,cops,wide-roads,signs` |
+| `--rules dos` or `--rules amiga` | Select scoring, qualification and high scores. Without this option, the game uses Amiga rules if you request Amiga features and DOS rules otherwise. |
 | `--amiga-disk PATH` | The Amiga disk: the `.adf`, a folder holding it, or a folder with its files (default `Game Amiga`) |
 | `--check` | Verify `TDEGA.EXE` loads and exit, without opening a window |
 
@@ -101,6 +108,22 @@ Alt+Enter toggles fullscreen. The window keeps the 4:3 aspect of a 200-line EGA 
 the **Version** (**PC**, or **Amiga** with the Amiga features to mix in), the **Options** (keyboard handling), the
 **Graphics** (window, resolution, sprite detail, frame rate and the Amiga picture features), the **Amiga
 features** and the **Key bindings**. See [`launcher/README.md`](launcher/README.md).
+
+### Game rules
+
+Open **Game settings → Version**. Selecting **PC** sets **Game rules** to **DOS**. Selecting **Amiga**
+sets it to **Amiga**. You can change the rules before clicking **Apply**.
+
+| Game rules | How to advance | High scores |
+|---|---|---|
+| DOS | Average at least 50 mph | `Game/SCORES`, including your existing scores |
+| Amiga | Finish within each stage’s time limit | `Game/SCORES.AMG`, initially empty |
+
+Amiga rules use the Amiga disk’s timing tables and scoring formula. Both choices use the Enhanced driving
+clock and award two extra lives at a stop. A score file is created when you save your first entry.
+The **Amiga menu** option controls the showroom, gas station and replay menu independently of the rules.
+A car without an Amiga counterpart uses its DOS station. To keep the DOS rules and existing high scores
+with all Amiga features enabled, run `testdrive-enhanced.exe --amiga all --rules dos`.
 
 ## Controls
 

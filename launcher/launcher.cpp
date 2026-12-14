@@ -44,6 +44,7 @@ const char* const SECTION = "Game";
 const int ID_VERSION = wxID_HIGHEST + 1, ID_OPTIONS = wxID_HIGHEST + 2, ID_AMIGA_FEATURES = wxID_HIGHEST + 3,
           ID_GRAPHICS = wxID_HIGHEST + 4, ID_KEY_BINDINGS = wxID_HIGHEST + 5, ID_ABOUT = wxID_HIGHEST + 6;
 enum Page { PAGE_MAIN, PAGE_VERSION, PAGE_OPTIONS, PAGE_GRAPHICS, PAGE_AMIGA, PAGE_KEYS };
+enum Rule { DOS_RULE, AMIGA_RULE };
 // The Game settings items, disabled while a page is open.
 const int PAGE_ITEMS[] = {ID_VERSION, ID_OPTIONS, ID_GRAPHICS, ID_AMIGA_FEATURES, ID_KEY_BINDINGS};
 
@@ -209,6 +210,8 @@ LauncherFrame::LauncherFrame()
     disk_->ChangeValue(disk.empty() ? DefaultAmigaDisk() : disk);
     program_->ChangeValue(program.empty() ? DefaultProgram() : program);
     (settings::GetString(SECTION, "Version", "pc") == "amiga" ? amigaVersion_ : pc_)->SetValue(true);
+    const int rules = settings::GetInt(SECTION, "Rules", -1);
+    rules_->SetSelection(rules == DOS_RULE || rules == AMIGA_RULE ? rules : (AmigaChosen() ? AMIGA_RULE : DOS_RULE));
     scale_->SetSelection(
         wxMax(MIN_SCALE, wxMin(MAX_SCALE, settings::GetInt(SECTION, "Scale", DEFAULT_SCALE))) - MIN_SCALE);
     fullscreen_->SetValue(settings::GetInt(SECTION, "Fullscreen", 0) != 0);
@@ -297,14 +300,30 @@ wxWindow* LauncherFrame::CreateVersionPage(wxWindow* parent) {
                               "features mixed in. It needs the Amiga disk as well as the DOS game's files.");
     versionRow->Add(pc_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
     versionRow->Add(amigaVersion_, 0, wxALIGN_CENTER_VERTICAL);
-    // The page has one section, so no heading: its (i) ends the first row.
-    versionRow->Add(InfoIcon(page, "The version decides which game files are needed."), 0,
+    versionRow->Add(InfoIcon(page, "Choose the default rules and available features. Amiga rules need the Amiga disk."), 0,
                     wxALIGN_CENTER_VERTICAL | wxLEFT, gap);
-    pc_->Bind(wxEVT_RADIOBUTTON, [this](wxCommandEvent&) { ShowVersion(); });
-    amigaVersion_->Bind(wxEVT_RADIOBUTTON, [this](wxCommandEvent&) { ShowVersion(); });
+    auto selectVersion = [this](wxCommandEvent&) {
+        rules_->SetSelection(AmigaChosen() ? AMIGA_RULE : DOS_RULE);
+        ShowVersion();
+    };
+    pc_->Bind(wxEVT_RADIOBUTTON, selectVersion);
+    amigaVersion_->Bind(wxEVT_RADIOBUTTON, selectVersion);
+
+    auto* rules = new wxFlexGridSizer(2, gap, margin);
+    rules_ = ChoiceRow(page, rules, "Game &rules", "Choose how stages are scored and which high scores to use.");
+    rules_->Append("DOS");
+    rules_->Append("Amiga");
+    rules_->Bind(wxEVT_CHOICE, [this](wxCommandEvent&) { ShowVersion(); });
 
     auto* all = new wxBoxSizer(wxVERTICAL);
     all->Add(versionRow, 0, wxLEFT | wxRIGHT | wxTOP, margin);
+    all->Add(rules, 0, wxLEFT | wxRIGHT | wxTOP, margin);
+    auto* note = new wxStaticText(page, wxID_ANY,
+        "Changing version selects its rules. You can change them here.\n"
+        "DOS requires a 50 mph average. Amiga uses stage time limits.\n"
+        "Each ruleset has its own high scores.");
+    note->Wrap(FromDIP(PAGE_WIDTH - 2 * MARGIN));
+    all->Add(note, 0, wxLEFT | wxRIGHT | wxTOP, margin);
     all->Add(CreatePageButtons(page, nullptr, "settings"), 0, wxEXPAND | wxALL, margin);
     page->SetSizer(all);
     return page;
@@ -566,11 +585,19 @@ WXLRESULT LauncherFrame::MSWWindowProc(WXUINT msg, WXWPARAM wParam, WXLPARAM lPa
 
 bool LauncherFrame::AmigaChosen() const { return amigaVersion_->GetValue(); }
 
+bool LauncherFrame::NeedsAmigaDisk() const {
+    if (rules_->GetSelection() == AMIGA_RULE) return true;
+    if (!AmigaChosen()) return false;
+    for (auto* feature : features_) if (feature->GetValue()) return true;
+    return false;
+}
+
 void LauncherFrame::ShowVersion() {
     const bool amiga = AmigaChosen();
-    diskLabel_->Show(amiga);
-    disk_->Show(amiga);
-    diskBrowse_->Show(amiga);
+    const bool showDisk = amiga || NeedsAmigaDisk();
+    diskLabel_->Show(showDisk);
+    disk_->Show(showDisk);
+    diskBrowse_->Show(showDisk);
     // The Amiga features are only for the Amiga version; every item is off while a page is open.
     if (book_->GetSelection() == PAGE_MAIN) GetMenuBar()->Enable(ID_AMIGA_FEATURES, amiga);
     amigaLookBox_->Enable(amiga);
@@ -591,26 +618,22 @@ void LauncherFrame::UpdateAllBox() {
 
 void LauncherFrame::UpdateState() {
     const wxString dir = folder_->GetValue(), program = program_->GetValue();
-    const bool amiga = AmigaChosen();
+    const bool needsDisk = NeedsAmigaDisk();
     const wxString missing = MissingGameFile(dir);
-    const wxString disk = amiga ? FindAmigaDisk(disk_->GetValue()) : wxString();
+    const wxString disk = needsDisk ? FindAmigaDisk(disk_->GetValue()) : wxString();
     const bool haveProgram = wxFileName::FileExists(program);
-    bool anyFeature = false;
-    for (wxCheckBox* f : features_) anyFeature |= f->GetValue();
     wxString note;
     if (!missing.empty())
         note = wxString::Format("The game folder needs the DOS game's files: %s is missing.", missing);
-    else if (amiga && disk.empty())
+    else if (needsDisk && disk.empty())
         note = "The Amiga disk isn't there: choose the .adf, or a folder with it or with the disk's files.";
     else if (!haveProgram)
         note = wxString::Format("%s isn't there.", wxFileName(program).GetFullName());
-    else if (amiga && !anyFeature)
-        note = "No Amiga feature is checked: the game plays as the PC version.";
-    else if (amiga)
+    else if (needsDisk)
         note = wxString::Format("Found TDEGA.EXE and %s.", disk);
     else
         note = "Found TDEGA.EXE.";
-    const bool ok = missing.empty() && haveProgram && (!amiga || !disk.empty());
+    const bool ok = missing.empty() && haveProgram && (!needsDisk || !disk.empty());
     statusIcon_->Show(!ok);
     SetStatus(statusNote_, statusIcon_, note);
     play_->Enable(ok);
@@ -654,8 +677,9 @@ void LauncherFrame::Play() {
             if (!options.amiga.empty()) options.amiga += ",";
             options.amiga += AMIGA_FEATURES[i].name;
         }
-        options.amigaDisk = wxFileName(disk_->GetValue()).GetFullPath();
     }
+    options.rules = rules_->GetSelection() == AMIGA_RULE ? "amiga" : "dos";
+    if (NeedsAmigaDisk()) options.amigaDisk = wxFileName(disk_->GetValue()).GetFullPath();
     wxString error;
     if (!LaunchGame(options, error)) wxMessageBox(error, APP_TITLE, wxOK | wxICON_ERROR, this);
 }
@@ -665,6 +689,7 @@ void LauncherFrame::Save() {
     SavePath("AmigaDisk", disk_->GetValue(), DefaultAmigaDisk());
     SavePath("Program", program_->GetValue(), DefaultProgram());
     settings::SetString(SECTION, "Version", AmigaChosen() ? "amiga" : "pc");
+    settings::SetInt(SECTION, "Rules", rules_->GetSelection());
     settings::SetInt(SECTION, "Scale", scale_->GetSelection() + MIN_SCALE);
     settings::SetInt(SECTION, "Fullscreen", fullscreen_->GetValue() ? 1 : 0);
     settings::SetInt(SECTION, "BiosKeys", biosKeys_->GetValue() ? 1 : 0);
