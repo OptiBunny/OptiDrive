@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "keybind.h"
+#include "platform/input.h"
 
 #define AUDIO_RATE 44100
 #define AUDIO_AMPLITUDE 5000
@@ -507,7 +508,7 @@ static void mouse_event(SDL_Event *ev)
     float y = motion ? ev->motion.y : ev->button.y;
     float height = (float)(frame_w * 3 / 4);
     if (!(x >= 0 && x < frame_w && y >= 0 && y < height)) {
-        host_mouse_flush();
+        input_reset_mouse();
         return;
     }
     mouse_inside = true;
@@ -521,7 +522,7 @@ static void mouse_event(SDL_Event *ev)
     if (mouse_held == down) return;
     int next = (mouse_tail + 1) % MOUSE_QUEUE_SIZE;
     if (next == mouse_head) {
-        host_mouse_flush();
+        input_reset_mouse();
         return;
     }
     mouse_held = down;
@@ -581,7 +582,7 @@ static void process_events(void)
             break;
         case SDL_EVENT_WINDOW_MOUSE_LEAVE:
         case SDL_EVENT_WINDOW_FOCUS_LOST:
-            if (mouse_enabled) host_mouse_flush();
+            if (mouse_enabled) input_reset_mouse();
             break;
         default:
             break;
