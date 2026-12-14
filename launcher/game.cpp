@@ -22,15 +22,14 @@ const AmigaFeature AMIGA_FEATURES[] = {
     {"sky", "AmigaSky", "Amiga s&ky", "The Amiga's blue sky with drifting clouds instead of the mountains.", true},
     {"cliffs", "AmigaCliffs", "Amiga &cliffs", "The Amiga's brown rock face.", true},
     {"traffic", "AmigaTraffic", "Amiga &traffic speed",
-     "The traffic drives as on the Amiga: at the speed limit, the RX-7 a quarter faster, its own speeds before "
-     "the first sign, and slower in the outer lane of a wide road.", false},
+     "Cars start at different speeds. After the first sign they follow the speed limit, with the RX-7 a quarter "
+     "faster in your direction. Some traffic slows in the outer lane on wide roads.", false},
     {"cops", "AmigaCops", "Amiga c&ops",
      "The Amiga police: a radar trap goes off at more than 15 mph over the limit, and the patrol car comes from "
      "further back at a steady 108 mph or more, tails you, passes you and stops you, but never near the end of a "
      "stage.", false},
     {"wide-roads", "AmigaWideRoads", "Amiga &wide roads",
-     "The passing lanes of the first two stages, which the DOS version leaves out: the road widens to two "
-     "lanes each way with lane marks.", false},
+     "Parts of the first two stages widen to two lanes in your direction. Dashed lines mark the passing lane.", false},
     {"signs", "AmigaSigns", "Amiga road &signs",
      "The Amiga's road signs and poles, with its speed limits of 30, 55 and 65 mph and the passing-lane and "
      "merge signs.", false},
