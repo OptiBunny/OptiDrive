@@ -1,5 +1,13 @@
 # Changelog
 
+## Optional mouse controls in OptiDrive
+
+- Enable **Mouse controls** in the launcher or pass `--mouse` to steer, shift, brake and navigate with the left button. The default controls and display stay the same.
+- Choose cars and replay options in the PC and Amiga menus. Enter high scores with the clickable keyboard or the original editing keys.
+- Added `make rebuild`, lowercase run options and a fix for a linker warning on Apple Silicon.
+
+Thanks to [Felipe dos Santos](https://github.com/felipe-dos-santos81/testdrive-enhanced/tree/903269eae9fb7368ef0449b84cc165ed7f48c2b1) for the mouse controls, dashboard buttons, menu navigation, high-score keyboard and build improvements that OptiDrive adapts.
+
 ## OptiDrive changes in development
 
 - Choose **DOS** or **Amiga** under **Game settings → Version → Game rules** or pass `--rules dos` or `--rules amiga`. DOS uses the original scoring and 50 mph minimum. Amiga uses the Amiga scoring formula and stage time limits. Both use the Enhanced clock and two-life bonus.
