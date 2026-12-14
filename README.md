@@ -4,6 +4,20 @@ An enhanced version of the EGA *Test Drive* (1987) by Accolade / Distinctive Sof
 SDL3. The game itself is the faithful C reimplementation from
 [test-drive-sdl3](https://github.com/kylofon/test-drive-sdl3) Parts of the Amiga release can be mixed in through the launcher. It is not an emulator - the original data is not redistributed, and you need to get it yourself.
 
+## Credits
+
+OptiDrive is a fork of [Test Drive Enhanced](https://github.com/kylofon/testdrive-enhanced) by Krzysztof Kania.
+
+* [Felipe dos Santos](https://github.com/felipe-dos-santos81) contributed the
+  [Makefile](https://github.com/kylofon/testdrive-enhanced/pull/1) to Test Drive Enhanced.
+  In [his fork](https://github.com/felipe-dos-santos81/testdrive-enhanced/tree/903269eae9fb7368ef0449b84cc165ed7f48c2b1),
+  he added one-button mouse driving, clickable dashboard controls and menus, and an on-screen keyboard
+  for entering high scores. He also improved the Makefile and fixed a linker warning on Apple Silicon.
+* [pillowcloud](https://github.com/pillowcloud) traced the gas station crash after Amiga car selection
+  to a missing archive filename. [Upstream PR #4](https://github.com/kylofon/testdrive-enhanced/pull/4)
+  shows how to match cars across the DOS and Amiga versions, display the Amiga gas station and
+  clear leftover frames during screen transitions.
+
 ## How to play (Windows)
 
 You need the files of the original DOS *Test Drive*. They are not included.
