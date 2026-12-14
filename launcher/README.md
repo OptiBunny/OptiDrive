@@ -1,8 +1,6 @@
-# Test Drive Enhanced (the launcher)
+# OptiDrive launcher
 
-`Test Drive Enhanced.exe` starts `testdrive-enhanced` with the options chosen in its window. It is built with
-[wxWidgets](https://www.wxwidgets.org/) 3.2 from the platform's own controls; the window, menus and pages follow
-the Test Drive III Enhanced launcher.
+The [full Windows package](../README.md#how-to-play-on-windows) keeps the original filename `Test Drive Enhanced.exe`. Check **About** for **OptiDrive v1.2.0-r1**. The launcher uses [wxWidgets](https://www.wxwidgets.org/) 3.2 and starts `testdrive-enhanced.exe` with your chosen options.
 
 ## The window
 
@@ -40,10 +38,13 @@ bindings, with its two columns, is wider (780 DIP). The window's height follows 
     * **Amiga version** (greyed out unless the version is Amiga): the Amiga features that only change the
       picture, **Amiga dashboards**, **projection**, **sky** and **cliffs** (`--amiga`).
     * **Default** puts everything on the page back.
-  * **Amiga features** (`--amiga`; greyed out unless the version is Amiga): **All Amiga features** checks or
-    clears all of them (it shows a mixed state when only some are checked), and any mix can be played: **Amiga
-    intro**, **menu**, **music**, **traffic speed**, **cops**, **wide roads** and **road signs** (the picture
-    ones are under Graphics). Point at one for what it does.
+  * **Amiga features** becomes available after you apply the Amiga version. **All features on this page** checks
+    all seven if any are off. Click it again to clear them. The seven are **Amiga intro**, **menu**, **music**, **traffic speed**, **cops**,
+    **wide roads** and **road signs**. **Amiga menu** selects the showroom, gas station and replay menu together.
+    **Amiga wide roads** adds a passing lane in your direction on parts of the first two stages.
+    **Amiga traffic speed** gives each car type its own starting speed. After the first sign the RX-7 runs
+    faster than the limit in your direction. The truck slows down on wide sections.
+    The other four options are under **Graphics**. Point at an option for a description.
   * **Key bindings:** the driving and game keys, in two groups. Click a key and press the new one ("Press new
     key"; Shift, Ctrl or Alt can be held with it, Esc cancels, **No key** leaves the action without one). Keys are
     the keyboard's places, whatever its layout. A key already used by another action can be moved, leaving that
@@ -52,9 +53,9 @@ bindings, with its two columns, is wider (780 DIP). The window's height follows 
     PgDn, Esc, Enter and Alt+Enter keep their jobs.
 * **About:** version, author and links.
 
-Everything is remembered in `%APPDATA%\Test Drive Enhanced\settings.ini` (`~/.config/test-drive-enhanced` on
-Linux). A folder or program left at its default is stored empty, so it follows the launcher if the whole folder
-moves. Delete the file to go back to the defaults.
+On Windows, OptiDrive and Test Drive Enhanced share `%APPDATA%\Test Drive Enhanced\settings.ini`. Close both
+launchers before backing up or restoring this file. On Linux, settings live in `~/.config/test-drive-enhanced`
+by default. Default paths follow the launcher when you move it. Check any custom paths before clicking **Play**.
 
 ## Building
 
@@ -63,9 +64,8 @@ Debian and Ubuntu: `libwxgtk3.2-dev`). The main build makes it beside `testdrive
 found (`-DTDE_LAUNCHER=OFF` leaves it out). It also builds on its own (`cmake -S launcher -B launcher/build -G
 Ninja`); then choose the program in the window or copy the launcher next to it.
 
-On Windows the build copies every DLL the launcher needs beside it (`copy_dlls.cmake`): the two wxWidgets DLLs and
-the MSYS2 libraries they load. Keep them with the `.exe` in a release. The C++ runtime of the launcher itself is
-linked in.
+The full Windows ZIP links wxWidgets statically and includes the game's `SDL3.dll`. When building against shared
+wxWidgets libraries on Windows, keep the DLLs copied by `copy_dlls.cmake` beside the launcher.
 
 ## Files
 

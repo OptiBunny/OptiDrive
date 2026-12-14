@@ -1,60 +1,48 @@
-# Test Drive Enhanced — SDL3
+# OptiDrive
 
-An enhanced version of the EGA *Test Drive* (1987) by Accolade / Distinctive Software, running natively on
-SDL3. The game itself is the faithful C reimplementation from
-[test-drive-sdl3](https://github.com/kylofon/test-drive-sdl3) Parts of the Amiga release can be mixed in through the launcher. It is not an emulator - the original data is not redistributed, and you need to get it yourself.
+**OptiDrive v1.2.0-r1** lets you drive the original DOS *Test Drive* (Accolade, 1987) with your choice of DOS or Amiga menus, graphics and scoring. The Windows launcher offers **PC** and **Amiga** presets. You can change the rules independently, and each ruleset keeps its own high scores.
 
-## Credits
+OptiDrive is an independent fork of [Krzysztof Kania’s Test Drive Enhanced v1.2.0](https://github.com/kylofon/testdrive-enhanced/releases/tag/v1.2.0), built on [test-drive-sdl3](https://github.com/kylofon/test-drive-sdl3). It runs natively with SDL3 and uses the Enhanced driving simulation and clock. See the [changelog](CHANGELOG.md) for fixes and contributor credits.
 
-OptiDrive is a fork of [Test Drive Enhanced](https://github.com/kylofon/testdrive-enhanced) by Krzysztof Kania.
+## How to play on Windows
 
-* [Felipe dos Santos](https://github.com/felipe-dos-santos81) contributed the
-  [Makefile](https://github.com/kylofon/testdrive-enhanced/pull/1) to Test Drive Enhanced.
-  In [his fork](https://github.com/felipe-dos-santos81/testdrive-enhanced/tree/903269eae9fb7368ef0449b84cc165ed7f48c2b1),
-  he added one-button mouse driving, clickable dashboard controls and menus, and an on-screen keyboard
-  for entering high scores. He also improved the Makefile and fixed a linker warning on Apple Silicon.
-* [pillowcloud](https://github.com/pillowcloud) traced the gas station crash after Amiga car selection
-  to a missing archive filename. [Upstream PR #4](https://github.com/kylofon/testdrive-enhanced/pull/4)
-  shows how to match cars across the DOS and Amiga versions, display the Amiga gas station and
-  clear leftover frames during screen transitions.
+**Bring your own game files.** Both modes need the original DOS EGA game. Amiga features and Amiga rules also need your Amiga disk. Neither ZIP includes game data, disk images or saved scores.
 
-## How to play (Windows)
+Until **v1.2.0-r1** is published, follow the [build instructions](#build) to run OptiDrive from source. Once the Windows x64 ZIPs appear on [OptiDrive Releases](https://github.com/OptiBunny/OptiDrive/releases), choose a package below. The word `unofficial` in the filenames identifies this independent fork.
 
-The first OptiDrive release is in development as **v1.2.0-r1**. The launcher's **About** dialog shows this version.
+| Package | What you get |
+|---|---|
+| **Full** · `OptiDrive-unofficial-v1.2.0-r1-mouse-win64.zip` | The game, matching launcher, [Game rules](#game-rules) selector and optional [mouse controls](#mouse-controls). Recommended for a new installation. |
+| **Game only** · `OptiDrive-unofficial-v1.2.0-r1-win64.zip` | The game for the original v1.2.0 launcher or the command line. This build omits the launcher and mouse controls. |
 
-For [optional mouse controls](#mouse-controls), the gas station fixes and [Game rules](#game-rules),
-[build OptiDrive from source](#build)
-and run the game and launcher from the same build. The upstream v1.2.0
-download predates these changes. See the [changelog](CHANGELOG.md) for details.
+To check a download, run `Get-FileHash -Algorithm SHA256 .\filename.zip` in PowerShell with the actual ZIP name. Compare the hash with the matching `.zip.sha256` file before extracting.
 
-You need your own original DOS *Test Drive* files. Amiga features and Amiga rules also require the Amiga disk.
+### Full installation
 
-### Using the upstream Windows release
+1. Extract the entire ZIP into a new writable folder, such as a folder under Documents. Open the extracted folder containing `INSTALL.txt`.
+2. Copy your complete DOS game folder beside the programs and name it `Game`. Check that `Game\TDEGA.EXE` is one level below the programs. For Amiga play, put your `.adf` file in `Game Amiga` or choose its location in the launcher.
+3. Open **`Test Drive Enhanced.exe`**. Both programs keep their original names for compatibility. Check **Folder** and **Program** before starting, especially if you have another installation. **About** should show **OptiDrive v1.2.0-r1**.
+4. Open **Game settings → Version**, choose **PC** or **Amiga**, check **Game rules** and click **Apply**. For Amiga, check **Amiga disk** on the main screen. Click **Play**.
 
-1. Open the [upstream releases](https://github.com/kylofon/testdrive-enhanced/releases/latest) and download
-   `testdrive-enhanced-…-win64.zip`.
-2. Put your original game files in a folder named `Game`.
-3. Open the zip. Copy everything inside its `testdrive-enhanced-…-win64` folder into the folder that holds
-   `Game`, so that `testdrive-enhanced.exe` sits next to `Game`:
+```text
+OptiDrive\
+├── Test Drive Enhanced.exe     launcher
+├── testdrive-enhanced.exe      game
+├── SDL3.dll
+├── Game\                       your DOS files, including TDEGA.EXE
+├── Game Amiga\                 your Amiga disk image, if used
+└── INSTALL.txt                 keep the other extracted files too
+```
 
-   ```text
-   Test Drive\
-   ├── Game\                    <- your original game files (TDEGA.EXE, CARS.TXT, SCORES, ...)
-   ├── Game Amiga\              <- optional: the Amiga disk image (.adf), for the Amiga features
-   ├── Test Drive Enhanced.exe  <- the launcher
-   ├── testdrive-enhanced.exe   <- the game
-   ├── SDL3.dll
-   ├── libiconv-2.dll
-   └── (the other files from the zip)
-   ```
+If **Play** is unavailable, read the status line below the file paths. **Folder** points to the directory containing `TDEGA.EXE`. **Program** points to the hyphenated `testdrive-enhanced.exe`. OptiDrive shares [launcher settings](launcher/README.md) with Test Drive Enhanced. You can [run the game directly](#run) to leave those settings alone.
 
-4. Double-click `Test Drive Enhanced.exe`, choose **PC** or **Amiga** and the options, and press **Play**
-   (or start `testdrive-enhanced.exe` directly).
+### Game-only installation
 
-Keep the folder somewhere you can save files, such as Documents or the Desktop, not Program Files. The game
-saves its high scores in `Game`. If Windows says "Windows protected your PC", click **More info**, then
-**Run anyway**. Press Alt+Enter for fullscreen. The keys are listed under [Controls](#controls).
-If driving stutters on an older PC, see `--res-scale` under [Run](#run).
+For a standalone installation, extract the game-only ZIP and add your game folders as above. Start `testdrive-enhanced.exe` directly. For an existing Test Drive Enhanced v1.2.0 installation, first copy that installation into a separate folder. Replace **only** `testdrive-enhanced.exe` in the copy. Keep the original launcher and all its DLLs together. Follow the enclosed `INSTALL.txt` for details.
+
+### Upgrading and keeping scores
+
+Close the game and launcher before copying files. Back up `SCORES` and `SCORES.AMG` if present in your DOS game folder. Keep the previous installation until you have checked your new one. To go back, open the older launcher and restore its previous paths. Keep any newer score files you want to carry over.
 
 ## Requirements
 
@@ -96,11 +84,15 @@ targets. It leaves unrelated files in the build folder alone.
 
 ## Run
 
-```bash
-./build/testdrive-enhanced.exe --game-dir Game
+In PowerShell, open the folder containing `testdrive-enhanced.exe` and run one command at a time.
+
+```powershell
+.\testdrive-enhanced.exe --check
+.\testdrive-enhanced.exe --rules dos
+.\testdrive-enhanced.exe --amiga all --rules amiga
 ```
 
-Or `make run GAME_DIR=Game SCALE=3`.
+The first command checks the DOS executable only. The next two start the DOS and Amiga configurations. If you built from source, use `.\build\testdrive-enhanced.exe` from the repository root or `make run GAME_DIR=Game SCALE=3`.
 
 | Option | Meaning |
 |---|---|
@@ -110,7 +102,7 @@ Or `make run GAME_DIR=Game SCALE=3`.
 | `--frame-rate FPS` | Drawing rate while driving (default 60, `0` = unpaced) |
 | `--sprite-detail max\|auto` | Sprite sizes: `max` (default) the most detailed sprite everywhere, `auto` chosen by distance |
 | `--bios-keys` | Original keyboard behaviour for driving: keys act only through key repeat (see below) |
-| `--mouse` | Enable steering with the pointer, clickable controls and a high-score keyboard. Off by default. |
+| `--mouse` | Full build only. Enable pointer steering, clickable controls and a high-score keyboard. Off by default. |
 | `--fullscreen` | Start in full screen |
 | `--keys NAME=CODE,...` | Key bindings while driving (the launcher's Game settings > Key bindings; names in `src/keybind.c`) |
 | `--amiga LIST` | Amiga features: `all`, or any of `intro,menu,dashboards,music,projection,sky,cliffs,traffic,cops,wide-roads,signs` |
@@ -122,41 +114,41 @@ Alt+Enter toggles fullscreen. The window keeps the 4:3 aspect of a 200-line EGA 
 
 ## Launcher
 
-`Test Drive Enhanced.exe` starts the game from its window, which shows the game files; under **Game settings** are
-the **Version** (**PC**, or **Amiga** with the Amiga features to mix in), the **Options** (keyboard and mouse), the
-**Graphics** (window, resolution, sprite detail, frame rate and the Amiga picture features), the **Amiga
-features** and the **Key bindings**. See [`launcher/README.md`](launcher/README.md).
+Open **Game settings** to choose a version, adjust graphics, enable mouse controls or change key bindings. **Apply** saves a page and **Cancel** discards your changes. See the [launcher guide](launcher/README.md) for all settings.
+
+For all 11 Amiga options, choose **Amiga** under **Version** and click **Apply**. Under **Amiga features**, check **All features on this page** to enable the seven options there. Under **Graphics**, check the four Amiga picture options for dashboards, projection, sky and cliffs. Apply each page. The command-line equivalent is `--amiga all`.
 
 ### Game rules
 
-Open **Game settings → Version**. Selecting **PC** sets **Game rules** to **DOS**. Selecting **Amiga**
-sets it to **Amiga**. You can change the rules before clicking **Apply**.
+Selecting **PC** sets **Game rules** to **DOS**. Selecting **Amiga** sets it to **Amiga**. To override that choice, change **Game rules** on the same page before clicking **Apply**.
 
-| Game rules | How to advance | High scores |
+| Game rules | How to advance at a gas station | High scores in the DOS game folder |
 |---|---|---|
-| DOS | Average at least 50 mph | `Game/SCORES`, including your existing scores |
-| Amiga | Finish within each stage’s time limit | `Game/SCORES.AMG`, initially empty |
+| DOS | Average at least 50 mph | `SCORES` keeps your existing scores |
+| Amiga | Finish within the stage time limit | `SCORES.AMG` starts empty |
 
-Amiga rules use the Amiga disk’s timing tables and scoring formula. Both choices use the Enhanced driving
-clock and award two extra lives at a stop. A score file is created when you save your first entry.
-The **Amiga menu** option controls the showroom, gas station and replay menu independently of the rules.
-A car without an Amiga counterpart uses its DOS station. To keep the DOS rules and existing high scores
-with all Amiga features enabled, run `testdrive-enhanced.exe --amiga all --rules dos`.
+Amiga rules use the disk’s scoring formula and time limits. Both choices use the Enhanced clock and award two extra lives at a qualifying stop. Saving the first entry creates a missing score file. Only **Game rules** determines which table you see.
+
+**Amiga menu** controls the showroom, gas station and replay menu together. With it turned off, you get the DOS screens. A car without an Amiga counterpart uses its DOS station. To play with all Amiga features and keep DOS scoring, run `.\testdrive-enhanced.exe --amiga all --rules dos`.
 
 ## Controls
 
-* Arrow keys / numeric keypad: steer, accelerate, brake and shift through the gear gate, as in the original.
-* Esc: quit the current drive or menu.
-* Ctrl-J / Ctrl-K: joystick / keyboard control. A connected gamepad acts as the joystick (left stick or
-  D-pad, A = fire).
-* Ctrl-Q / Ctrl-S: sound off / on.
-* The launcher's Game settings > Key bindings moves the driving and game keys to others.
+| Action | Default controls |
+|---|---|
+| Accelerate, brake and steer | Up, Down, Left and Right arrows or the numeric keypad |
+| Shift up or down | **A** to shift up, **Z** to shift down |
+| Pause or leave a drive | **P** to pause, **Esc** to leave |
+| Switch input | **Ctrl+J** for gamepad, **Ctrl+K** for keyboard. Use the left stick or D-pad and the gamepad's A button for fire. |
+| Toggle sound | **Ctrl+S** for on, **Ctrl+Q** for off |
+| Toggle full screen | **Alt+Enter** |
+
+Change driving keys under **Game settings → Key bindings** in the launcher.
 
 ### Mouse controls
 
-In the launcher, open **Game settings → Options**, check **Mouse controls** and click **Apply**.
+In the full package, open **Game settings → Options**, check **Mouse controls** and click **Apply**.
 The launcher remembers the choice for both PC and Amiga. To enable it for one run from a
-terminal, start `testdrive-enhanced --mouse`. Keyboard and gamepad controls remain available.
+PowerShell window, run `.\testdrive-enhanced.exe --mouse`. Keyboard and gamepad controls remain available.
 
 | Action | Use the pointer and left button |
 | --- | --- |
@@ -227,4 +219,6 @@ are in `licenses/amiga-topaz/`.
 
 ## Support
 
-https://buymeacoffee.com/krzysztofkania
+When reporting a problem, include your OptiDrive version, the options you selected and the steps to reproduce it. Keep game data, disk images, saved scores and personal settings out of reports. For sensitive issues, follow the [private reporting guidance](SECURITY.md).
+
+You can also [support the original Test Drive Enhanced developer](https://buymeacoffee.com/krzysztofkania).

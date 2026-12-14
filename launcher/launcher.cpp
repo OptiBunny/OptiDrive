@@ -297,8 +297,8 @@ wxWindow* LauncherFrame::CreateVersionPage(wxWindow* parent) {
     pc_ = new wxRadioButton(page, wxID_ANY, "P&C", wxDefaultPosition, wxDefaultSize, wxRB_GROUP);
     pc_->SetToolTip("The DOS game, enhanced.");
     amigaVersion_ = new wxRadioButton(page, wxID_ANY, "&Amiga");
-    amigaVersion_->SetToolTip("The DOS game with the Amiga release's features chosen in Game settings > Amiga "
-                              "features mixed in. It needs the Amiga disk as well as the DOS game's files.");
+    amigaVersion_->SetToolTip("Choose options under Amiga features and Graphics. The game always needs the DOS files. "
+                              "Any Amiga feature or Amiga rules also require the Amiga disk.");
     versionRow->Add(pc_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
     versionRow->Add(amigaVersion_, 0, wxALIGN_CENTER_VERTICAL);
     versionRow->Add(InfoIcon(page, "Choose the default rules and available features. Amiga rules need the Amiga disk."), 0,
@@ -311,7 +311,7 @@ wxWindow* LauncherFrame::CreateVersionPage(wxWindow* parent) {
     amigaVersion_->Bind(wxEVT_RADIOBUTTON, selectVersion);
 
     auto* rules = new wxFlexGridSizer(2, gap, margin);
-    rules_ = ChoiceRow(page, rules, "Game &rules", "Choose how stages are scored and which high scores to use.");
+    rules_ = ChoiceRow(page, rules, "Game &rules", "Choose how stages are scored, how you qualify and which high scores to use.");
     rules_->Append("DOS");
     rules_->Append("Amiga");
     rules_->Bind(wxEVT_CHOICE, [this](wxCommandEvent&) { ShowVersion(); });
@@ -376,13 +376,16 @@ wxWindow* LauncherFrame::CreateAmigaPage(wxWindow* parent) {
     const int margin = FromDIP(MARGIN);
 
     // The box checks or clears them all; any mix can be played.
-    allAmiga_ = new wxCheckBox(page, wxID_ANY, "A&ll Amiga features", wxDefaultPosition, wxDefaultSize, wxCHK_3STATE);
+    allAmiga_ = new wxCheckBox(page, wxID_ANY, "A&ll features on this page", wxDefaultPosition, wxDefaultSize, wxCHK_3STATE);
     allAmiga_->SetToolTip("Check or clear every Amiga feature below (the Amiga picture features are under Graphics). "
                           "Any mix of them can be played.");
     wxSizer* featureGrid = CreateFeatureGrid(page, false);
     allAmiga_->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent&) {
-        // A click on "some" checks them all, like a click on "none".
-        const bool on = allAmiga_->Get3StateValue() != wxCHK_UNCHECKED;
+        // Native controls disagree on the next state after a mixed selection.
+        // Only clear the group if every feature on this page was already on.
+        bool on = false;
+        for (int i = 0; i < AMIGA_FEATURE_COUNT; ++i)
+            if (!AMIGA_FEATURES[i].look && !features_[i]->GetValue()) on = true;
         for (int i = 0; i < AMIGA_FEATURE_COUNT; ++i)
             if (!AMIGA_FEATURES[i].look) features_[i]->SetValue(on);
         UpdateAllBox();
