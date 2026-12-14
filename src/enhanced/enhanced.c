@@ -1818,9 +1818,11 @@ static void menu_button(u32 *px, int sx, int sy, int x0, int y0, int x1, int y1,
 void mouse_draw_menu(u32 *px, int sx, int sy, bool back)
 {
     s16 x, y;
-    int hover = host_mouse_pos(&x, &y) ? menu_cell_at(x, y) : MENU_CELL_NONE;
-    if (back) menu_button(px, sx, sy, 232, 176, 284, 192, "BACK", hover == MENU_CELL_BACK);
-    menu_button(px, sx, sy, 290, 176, 312, 192, "SND", hover == MENU_CELL_SOUND);
+    int dx = mouse_menu_mode() == MOUSE_SCORES ? SCORE_BUTTON_DX : 0;
+    int dy = mouse_menu_mode() == MOUSE_SCORES ? SCORE_BUTTON_DY : 0;
+    int hover = host_mouse_pos(&x, &y) ? menu_cell_at(x + dx, y + dy) : MENU_CELL_NONE;
+    if (back) menu_button(px, sx, sy, 232 - dx, 176 - dy, 284 - dx, 192 - dy, "BACK", hover == MENU_CELL_BACK);
+    menu_button(px, sx, sy, 290 - dx, 176 - dy, 312 - dx, 192 - dy, "SND", hover == MENU_CELL_SOUND);
 }
 
 /* PORT: triangle helper for the on-screen steer cells. */
@@ -1881,8 +1883,10 @@ static bool ov_dirty(void)
     static int last_mode, last_menu_hover;
     int mode = mouse_menu_mode(), hover = 0;
     s16 x, y;
-    if (mode && host_mouse_pos(&x, &y))
+    if (mode && host_mouse_pos(&x, &y)) {
+        if (mode == MOUSE_SCORES) { x += SCORE_BUTTON_DX; y += SCORE_BUTTON_DY; }
         hover = mode == MOUSE_CONFIRM ? mouse_exit_key(x, y) : menu_cell_at(x, y);
+    }
     if (last_mode != mode || last_menu_hover != hover) d = true;
     last_mode = mode;
     last_menu_hover = hover;
@@ -1902,7 +1906,7 @@ static bool ov_dirty(void)
 static void ov_draw(u32 *px, int k)
 {
     if (!active) {
-        if (mouse_menu_mode() == MOUSE_MENU) mouse_draw_menu(px, k, k, true);
+        if (mouse_menu_mode() == MOUSE_MENU || mouse_menu_mode() == MOUSE_SCORES) mouse_draw_menu(px, k, k, true);
         else if (mouse_menu_mode() == MOUSE_CONFIRM) {
             s16 x, y;
             int hover = host_mouse_pos(&x, &y) ? mouse_exit_key(x, y) : 0;

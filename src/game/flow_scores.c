@@ -156,5 +156,5 @@ int scores_show(char *names, s32 *scores, char *cars)
     }
     kbd_flush();
     set_deadline(2000);
-    return menu_key();
+    return scores_key();
 }

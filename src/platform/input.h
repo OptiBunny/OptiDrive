@@ -120,5 +120,8 @@ void input_reset_mouse(void);
 int selection_key(void);
 int replay_key(int *selection);
 bool confirm_exit(void);
-enum { MOUSE_NO_MENU, MOUSE_MENU, MOUSE_CONFIRM };
+int scores_key(void);
+enum { MOUSE_NO_MENU, MOUSE_MENU, MOUSE_CONFIRM, MOUSE_SCORES };
+/* Keep the score list and the keyboard prompt clear. */
+enum { SCORE_BUTTON_DX = 228, SCORE_BUTTON_DY = 4 };
 int mouse_menu_mode(void);

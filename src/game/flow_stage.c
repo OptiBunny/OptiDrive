@@ -238,7 +238,7 @@ void results_scroll(bool use_amiga)
                 amiga_station_scroll((s16)(200 - y));
             else
                 blit_copy_clip_hot(flow_page_sprite(), 0, y);    /* page top at y */
-            if (menu_key() != -1) DSW(DS_g_scrollDelay) = 1; /* any key speeds up, sticky */
+            if (getkey_until_deadline() != 0) DSW(DS_g_scrollDelay) = 1; /* any key speeds up, sticky */
             y--;
         }
         delay_ticks(100);                                    /* 1 s per line, not skippable */

@@ -63,6 +63,7 @@ static u16 getkey_wait_dx(u16 *dx);
 /* Steering is absolute. Only menus use vertical movement. */
 static bool mouse_selecting;
 static int menu_mode;
+static bool showing_scores;
 static MouseScroll menu_scroll;
 static int clicked_row;
 
@@ -275,7 +276,8 @@ static u16 mouse_menu(void)
             if (answer) return (u16)answer;
             continue;
         }
-        if (menu_mode != MOUSE_MENU || DSB(DS_modal_pause)) return 0x0D;
+        if (menu_mode == MOUSE_NO_MENU || DSB(DS_modal_pause)) return 0x0D;
+        if (showing_scores) { x += SCORE_BUTTON_DX; y += SCORE_BUTTON_DY; }
         switch (menu_cell_at(x, y)) {
         case MENU_CELL_SOUND: mouse_sound_toggle(); break;
         case MENU_CELL_BACK:  return 0x1B;
@@ -393,8 +395,7 @@ static u16 held_controls(u8 taps)
 static u16 input_poll_drive_bios(void);
 static u16 drive_key(u16 dx);
 
-/* 0x5C24 input_poll_drive */
-u16 input_poll_drive(void)
+static u16 keyboard_or_gamepad(void)
 {
     if (host_held_keys()) {
         /* Drain the buffer; buffered repeats of the held keys are skipped so they cannot displace a
@@ -413,10 +414,19 @@ u16 input_poll_drive(void)
         u16 held = held_controls(taps);
         if (held) return held;
     }
-    /* Keyboard (including BIOS mode) and the gamepad take precedence. */
-    u16 word = input_poll_drive_bios();
-    if (word || !host_mouse_enabled()) return word;
-    return mouse_drive();
+    return input_poll_drive_bios();
+}
+
+/* 0x5C24 input_poll_drive. Consume clicks every tick, even with a key held,
+ * so a pause or switch can't be deferred until the player stops accelerating. */
+u16 input_poll_drive(void)
+{
+    u16 word = keyboard_or_gamepad();
+    if (!host_mouse_enabled() || word == 0xFFFF) return word;
+    u16 mouse = mouse_drive();
+    if (!word || mouse == 0xFFFF || mouse == (0xFF00u | 'd')) return mouse;
+    gear_polls = fire_polls = 0;
+    return word;
 }
 
 static u16 input_poll_drive_bios(void)
@@ -509,7 +519,7 @@ u16 getkey_until_deadline(void)
 /* 0x95B0 */
 int menu_key(void)
 {
-    if (host_mouse_enabled() && !mouse_ui_capture) menu_mode = MOUSE_MENU;
+    if (host_mouse_enabled() && !mouse_ui_capture) menu_mode = showing_scores ? MOUSE_SCORES : MOUSE_MENU;
     s16 k = (s16)getkey_until_deadline();
     menu_mode = MOUSE_NO_MENU;
     if (k == 0) return -1;
@@ -524,6 +534,14 @@ int selection_key(void)
     mouse_selecting = true;
     int k = menu_key();
     mouse_selecting = false;
+    return k;
+}
+
+int scores_key(void)
+{
+    showing_scores = true;
+    int k = menu_key();
+    showing_scores = false;
     return k;
 }
 
