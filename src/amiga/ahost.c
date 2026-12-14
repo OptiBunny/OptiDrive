@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include "../host.h"
+#include "../mouse.h"
 #include "abridge.h"
 
 static SDL_AudioStream *audio;
@@ -22,6 +23,8 @@ static SDL_AudioStream *audio;
 static void (*frame_source)(u32 *);
 static int frame_w = 640, frame_h = 200;
 static bool showing;                  /* the engine's screens are shown */
+static bool menu_mouse, menu_back;
+static MouseScroll menu_scroll;
 
 static void (*audio_source)(s16 *, int);
 static void (*key_handler)(u8, u16);
@@ -145,6 +148,8 @@ static bool compose(u32 *xrgb)
 {
     if (!frame_source) return false;
     frame_source(xrgb);
+    if (menu_mouse && frame_w == 640 && frame_h == 200)
+        mouse_draw_menu(xrgb, 2, 1, menu_back);
     return true;
 }
 
@@ -168,6 +173,17 @@ void amiga_screens_begin(void)
     host_set_key_hook(key_hook);
 }
 
+/* Other Amiga pictures can still use the DOS controls. Only take over the pointer
+ * when the engine owns the menu as well as the frame source. */
+void ahost_menu_begin(bool back)
+{
+    amiga_screens_begin();
+    menu_mouse = host_mouse_enabled();
+    menu_back = back;
+    menu_scroll = (MouseScroll){0};
+    if (menu_mouse) host_mouse_flush();
+}
+
 void amiga_screens_end(void)
 {
     if (!showing) return;
@@ -175,6 +191,8 @@ void amiga_screens_end(void)
     host_set_key_hook(NULL);
     host_restore_frame_source();
     host_kbd_flush();
+    if (menu_mouse) host_mouse_flush();
+    menu_mouse = false;
 }
 
 /* ---------------------------------------------------------------- keyboard, joystick */
@@ -248,6 +266,34 @@ static bool key_hook(int scancode, int mod, bool down, bool repeat)
         key_handler(down ? code : (u8)(code | 0x80), q);
     }
     return true;
+}
+
+bool ahost_mouse_fire(s16 *x, s16 *y)
+{
+    if (!menu_mouse || !host_mouse_click(x, y)) return false;
+    menu_scroll.offset = 0;
+    host_mouse_motion_y();
+    int cell = menu_cell_at(*x, *y);
+    if (cell == MENU_CELL_SOUND)
+        key_hook(SDL_SCANCODE_S, 0, true, false);
+    else if (menu_back && cell == MENU_CELL_BACK)
+        key_hook(SDL_SCANCODE_R, SDL_KMOD_CTRL, true, false);
+    else
+        return true;
+    return false;
+}
+
+int ahost_mouse_vertical(void)
+{
+    if (!menu_mouse) return 0;
+    s16 x, y;
+    s16 dy = host_mouse_motion_y();
+    int cell = host_mouse_pos(&x, &y) ? menu_cell_at(x, y) : -1;
+    if (cell < 0 || cell == MENU_CELL_SOUND || (menu_back && cell == MENU_CELL_BACK)) {
+        menu_scroll.offset = 0;
+        return 0;
+    }
+    return mouse_scroll_step(&menu_scroll, dy, ahost_time_ns());
 }
 
 void ahost_joystick(bool *up, bool *down, bool *left, bool *right, bool *fire)

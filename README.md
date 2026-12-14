@@ -20,9 +20,10 @@ OptiDrive is a fork of [Test Drive Enhanced](https://github.com/kylofon/testdriv
 
 ## How to play (Windows)
 
-For the gas station fixes and [Game rules](#game-rules), [build OptiDrive from source](#build)
-and run the game and launcher from the same build. The upstream v1.2.0 download predates these changes.
-See the [changelog](CHANGELOG.md) for details.
+For [optional mouse controls](#mouse-controls), the gas station fixes and [Game rules](#game-rules),
+[build OptiDrive from source](#build)
+and run the game and launcher from the same build. The upstream v1.2.0
+download predates these changes. See the [changelog](CHANGELOG.md) for details.
 
 You need your own original DOS *Test Drive* files. Amiga features and Amiga rules also require the Amiga disk.
 
@@ -74,8 +75,22 @@ cmake --build build
 ```
 
 A `Makefile` wraps the same commands if you prefer: `make build`, `make check`, `make run`,
-`make clean`, and `make syntax` to compile-check the sources without linking. `make help`
+`make rebuild`, `make clean`, and `make syntax` to compile-check the sources without linking. `make help`
 lists every target with its options. Git Bash has no `make`; use MSYS2's `mingw32-make`.
+
+### Apple Silicon
+
+With the native arm64 version of Homebrew, build and run the game from the repository root.
+
+```sh
+brew install cmake ninja sdl3
+make run ARGS="--mouse"
+```
+
+The launcher is optional. To use a different game folder or override the display settings, try
+`make run game_dir=TestDrive scale=3 res_scale=4 frame_rate=60 bios-keys=1`. The uppercase
+options still work and take precedence. `make rebuild` reconfigures CMake and recompiles the
+targets. It leaves unrelated files in the build folder alone.
 
 ## Run
 
@@ -93,6 +108,7 @@ Or `make run GAME_DIR=Game SCALE=3`.
 | `--frame-rate FPS` | Drawing rate while driving (default 60, `0` = unpaced) |
 | `--sprite-detail max\|auto` | Sprite sizes: `max` (default) the most detailed sprite everywhere, `auto` chosen by distance |
 | `--bios-keys` | Original keyboard behaviour for driving: keys act only through key repeat (see below) |
+| `--mouse` | Enable steering with the pointer, clickable controls and a high-score keyboard. Off by default. |
 | `--fullscreen` | Start in full screen |
 | `--keys NAME=CODE,...` | Key bindings while driving (the launcher's Game settings > Key bindings; names in `src/keybind.c`) |
 | `--amiga LIST` | Amiga features: `all`, or any of `intro,menu,dashboards,music,projection,sky,cliffs,traffic,cops,wide-roads,signs` |
@@ -105,7 +121,7 @@ Alt+Enter toggles fullscreen. The window keeps the 4:3 aspect of a 200-line EGA 
 ## Launcher
 
 `Test Drive Enhanced.exe` starts the game from its window, which shows the game files; under **Game settings** are
-the **Version** (**PC**, or **Amiga** with the Amiga features to mix in), the **Options** (keyboard handling), the
+the **Version** (**PC**, or **Amiga** with the Amiga features to mix in), the **Options** (keyboard and mouse), the
 **Graphics** (window, resolution, sprite detail, frame rate and the Amiga picture features), the **Amiga
 features** and the **Key bindings**. See [`launcher/README.md`](launcher/README.md).
 
@@ -133,6 +149,24 @@ with all Amiga features enabled, run `testdrive-enhanced.exe --amiga all --rules
   D-pad, A = fire).
 * Ctrl-Q / Ctrl-S: sound off / on.
 * The launcher's Game settings > Key bindings moves the driving and game keys to others.
+
+### Mouse controls
+
+In the launcher, open **Game settings → Options**, check **Mouse controls** and click **Apply**.
+The launcher remembers the choice for both PC and Amiga. To enable it for one run from a
+terminal, start `testdrive-enhanced --mouse`. Keyboard and gamepad controls remain available.
+
+| Action | Use the pointer and left button |
+| --- | --- |
+| Steer | Move left or right of centre. The middle of the road and the button strip stop further steering input. |
+| Accelerate | Hold the road, or hold a left or right arrow to accelerate into a turn. |
+| Brake and shift | Hold **BRAKE**. Click the up or down arrow to shift one gear. **GBOX** toggles the gear display. |
+| Pause or continue | Double-click the road to pause. Click to resume or to continue past a stop or crash. |
+| Sound and exit | Click **SND** to toggle sound. Hold **QUIT** for 0.6 seconds to leave a drive. A brief click is safe. |
+| Choose a car or replay | Move up or down to change the selection, then click to confirm. You can also click a replay choice directly. **BACK** returns where available. |
+| Enter a high score | Type or click letters. Use **SPC** for a space, `<` and `>` to move the cursor, and **DEL** to erase the previous character. **OK** saves the name. **CANCEL** discards the entry. |
+
+Only the left button is used. Moving outside the game picture releases the controls.
 
 ## Changes from original
 

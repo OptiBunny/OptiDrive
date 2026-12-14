@@ -28,7 +28,10 @@ bindings, with its two columns, is wider (780 DIP). The window's height follows 
   * **Version** selects **PC** or **Amiga** and sets **Game rules** to **DOS** or **Amiga** respectively.
     Change **Game rules** on the same page to choose scoring, qualification and high scores independently of
     the menus and graphics. DOS keeps the existing `SCORES` file. Amiga uses `SCORES.AMG`.
-  * **Options:** **Original keyboard handling** (`--bios-keys`).
+  * **Options** includes **Original keyboard handling** (`--bios-keys`) and **Mouse controls** (`--mouse`).
+    Mouse controls are off by default. Turn them on and click **Apply** to steer with the pointer and use the
+    left mouse button for driving, menus and high-score entry. The launcher remembers this choice for both
+    PC and Amiga.
   * **Graphics:**
     * **Window:** **Window size** (`--scale`) and **Start in full screen** (`--fullscreen`; Alt+Enter switches).
     * **Picture:** **Resolution** (`--res-scale`, 320 x 200 to 2560 x 1600, default 1280 x 800), **Sprite detail**

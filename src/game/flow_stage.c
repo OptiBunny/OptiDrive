@@ -238,7 +238,7 @@ void results_scroll(bool use_amiga)
                 amiga_station_scroll((s16)(200 - y));
             else
                 blit_copy_clip_hot(flow_page_sprite(), 0, y);    /* page top at y */
-            if (menu_key() != -1) DSW(DS_g_scrollDelay) = 1; /* any key speeds up, sticky */
+            if (getkey_until_deadline() != 0) DSW(DS_g_scrollDelay) = 1; /* any key speeds up, sticky */
             y--;
         }
         delay_ticks(100);                                    /* 1 s per line, not skippable */
@@ -266,6 +266,7 @@ int run_stage(void)
     blit_copy_own(far_rd(DGROUP, DS_car_handles));       /* dash */
     blit_copy_own(far_rd(DGROUP, DS_spr_roof));
     DSW(DS_g_stageTime) = 0;
+    input_reset_mouse();
     kb_set_active(true);                                  /* PORT: key bindings while driving */
     sim_amiga_stage_begin();                              /* AMIGA */
     enh_stage_begin();                                    /* ENH: enhanced renderer */
@@ -324,6 +325,7 @@ int run_stage(void)
         enh_life_reset();
         snd_set_loop(far_make(DGROUP, DS_SONG_INGAME));
     }
+    input_reset_mouse();
     kb_set_active(false);
     snd_stop_all();
     enh_stage_end();

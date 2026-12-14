@@ -36,6 +36,7 @@ struct GameOptions {
     int scale = 3;          // --scale: the window is 320x240 times this
     bool fullscreen = false;  // --fullscreen
     bool biosKeys = false;  // --bios-keys
+    bool mouse = false;     // --mouse
     int resScale = 4;       // --res-scale: the picture is 320x200 times this
     bool spriteMax = true;  // --sprite-detail max (else auto)
     int frameRate = 60;     // --frame-rate: frames a second while driving (0 = as fast as possible)

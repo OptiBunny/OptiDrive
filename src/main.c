@@ -1,13 +1,14 @@
 /* Test Drive Enhanced — entry point.
  *
  * usage: testdrive-enhanced [--game-dir DIR] [--scale N] [--fullscreen] [--res-scale N] [--frame-rate FPS]
- *                           [--sprite-detail max|auto] [--bios-keys] [--keys NAME=CODE,...]
+ *                           [--sprite-detail max|auto] [--bios-keys] [--mouse] [--keys NAME=CODE,...]
  *                           [--amiga LIST] [--amiga-disk PATH] [--check]
  *                           [--rules dos|amiga]
  *   --res-scale  output resolution as a multiple of 320x200 (default 4, 1..8)
  *   --frame-rate drawing rate while driving (default 60; 0 = as fast as possible)
  *   --sprite-detail max (default): the most detailed sprite of every car and object at every distance;
  *                auto: the sprite scale chosen by distance
+ *   --mouse     enable left-button controls and the on-screen keyboard (off by default)
  *   --bios-keys driving keys act only through key repeat, exactly like the original (default: held keys)
  *   --keys      key bindings while driving, "name=code,..." for the actions not on their default keys (the
  *               launcher's Game settings > Key bindings; keybind.c)
@@ -40,7 +41,7 @@ static int usage(const char *prog)
 {
     fprintf(stderr,
             "usage: %s [--game-dir DIR] [--scale N] [--fullscreen] [--res-scale N] [--frame-rate FPS]\n"
-            "          [--sprite-detail max|auto] [--bios-keys] [--keys NAME=CODE,...]\n"
+            "          [--sprite-detail max|auto] [--bios-keys] [--mouse] [--keys NAME=CODE,...]\n"
             "          [--amiga all|intro,menu,dashboards,music,projection,sky,cliffs,traffic,cops,wide-roads,signs]\n"
             "          [--amiga-disk PATH] [--rules dos|amiga] [--check]\n", prog);
     return 2;
@@ -58,6 +59,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--scale") && v) { scale = atoi(v); i++; }
         else if (!strcmp(a, "--res-scale") && v) { res_scale = atoi(v); i++; }
         else if (!strcmp(a, "--fullscreen")) fullscreen = true;
+        else if (!strcmp(a, "--mouse")) host_enable_mouse();
         else if (!strcmp(a, "--check")) check = true;
         else if (!strcmp(a, "--bios-keys")) host_set_held_keys(false);
         else if (!strcmp(a, "--frame-rate") && v) { host_set_frame_rate(atoi(v)); rate_set = true; i++; }

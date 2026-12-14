@@ -400,8 +400,15 @@ s16 play_again_menu(void)
         show_view(D32(D_g_backView));
         dos_Delay(0x14);                                     /* 20 ticks: the toggle rate */
         for (;;) {                                           /* 0x1D850 */
+            s16 x, y;
+            s16 fire = joy_fire_at(&x, &y);
+            if (x >= x0 && x < x0 + w && y >= 0x56 && y <= 0x71) {
+                sel = y < 0x64;                              /* click the upper or lower line directly */
+                done = 1;
+                break;
+            }
             if (joy_dir() != 0) break;                       /* any direction toggles */
-            done = (joy_fire() || quit_requested()) ? 1 : 0;
+            done = (fire || quit_requested()) ? 1 : 0;
             if (done) break;
             if (g_original_bugs ? (t0 > D32(D_tick_count) + 0xE10)       /* the dead compare */
                                 : (D32(D_tick_count) > t0 + 0xE10)) {    /* the compare it intends */

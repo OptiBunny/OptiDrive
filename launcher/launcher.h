@@ -99,6 +99,7 @@ private:
     wxStaticBitmap* statusIcon_ = nullptr;
     wxStaticText* statusNote_ = nullptr;
     wxCheckBox* biosKeys_ = nullptr;
+    wxCheckBox* mouse_ = nullptr;
     wxCheckBox* allAmiga_ = nullptr;
     // In the order of AMIGA_FEATURES: on the Amiga features page, or on the Graphics page if they only change the
     // picture.

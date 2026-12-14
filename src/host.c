@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "keybind.h"
+#include "platform/input.h"
 
 #define AUDIO_RATE 44100
 #define AUDIO_AMPLITUDE 5000
@@ -31,6 +32,14 @@ static Uint64 ticks_run;
 #define KBD_SIZE 16
 static u16 kbd_buf[KBD_SIZE];
 static int kbd_head, kbd_tail;
+
+/* Mouse: raw SDL state, converted to EGA 320x200 coordinates on the way in. */
+static bool mouse_enabled, mouse_inside, mouse_held;
+static s16 mouse_pos_x, mouse_pos_y;
+static float mouse_dy;
+#define MOUSE_QUEUE_SIZE 16
+static MouseEvent mouse_queue[MOUSE_QUEUE_SIZE];
+static int mouse_head, mouse_tail;
 
 /* Speaker state and square-wave generator. */
 static u16 spk_div;
@@ -488,6 +497,40 @@ static const u16 BINDING_KEYS[KB_COUNT] = {
     [KB_SOUND_OFF] = 0x1011,  [KB_SOUND_ON] = 0x1F13,  [KB_JOYSTICK] = 0x240A, [KB_KEYBOARD] = 0x250B,
 };
 
+/* Only the game rectangle is interactive. The renderer presents both 320x200 DOS
+ * and 640x200 Amiga frames in a 4:3 logical viewport, possibly letterboxed. */
+static void mouse_event(SDL_Event *ev)
+{
+    bool motion = ev->type == SDL_EVENT_MOUSE_MOTION;
+    if (!motion && ev->button.button != SDL_BUTTON_LEFT) return;
+    if (frame_w <= 0 || !SDL_ConvertEventToRenderCoordinates(renderer, ev)) return;
+    float x = motion ? ev->motion.x : ev->button.x;
+    float y = motion ? ev->motion.y : ev->button.y;
+    float height = (float)(frame_w * 3 / 4);
+    if (!(x >= 0 && x < frame_w && y >= 0 && y < height)) {
+        input_reset_mouse();
+        return;
+    }
+    mouse_inside = true;
+    mouse_pos_x = (s16)(x * 320 / frame_w);
+    mouse_pos_y = (s16)(y * 200 / height);
+    if (motion) {
+        mouse_dy = SDL_clamp(mouse_dy + ev->motion.yrel * 200 / height, -200.0f, 200.0f);
+        return;
+    }
+    bool down = ev->type == SDL_EVENT_MOUSE_BUTTON_DOWN;
+    if (mouse_held == down) return;
+    int next = (mouse_tail + 1) % MOUSE_QUEUE_SIZE;
+    if (next == mouse_head) {
+        input_reset_mouse();
+        return;
+    }
+    mouse_held = down;
+    Uint64 ns = ev->button.timestamp ? ev->button.timestamp : SDL_GetTicksNS();
+    mouse_queue[mouse_tail] = (MouseEvent){ mouse_pos_x, mouse_pos_y, down, ns };
+    mouse_tail = next;
+}
+
 static void process_events(void)
 {
     SDL_Event ev;
@@ -532,6 +575,15 @@ static void process_events(void)
                 gamepad = NULL;
             }
             break;
+        case SDL_EVENT_MOUSE_MOTION:
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            if (mouse_enabled) mouse_event(&ev);
+            break;
+        case SDL_EVENT_WINDOW_MOUSE_LEAVE:
+        case SDL_EVENT_WINDOW_FOCUS_LOST:
+            if (mouse_enabled) input_reset_mouse();
+            break;
         default:
             break;
         }
@@ -554,6 +606,53 @@ bool host_joy_read(s16 *x, s16 *y, u8 *buttons)
     if (y) *y = ay;
     if (buttons) *buttons = b;
     return true;
+}
+
+void host_enable_mouse(void) { mouse_enabled = true; }
+bool host_mouse_enabled(void) { return mouse_enabled; }
+
+void host_mouse_flush(void)
+{
+    mouse_head = mouse_tail = 0;
+    mouse_held = mouse_inside = false;
+    mouse_dy = 0;
+}
+
+s16 host_mouse_motion_y(void)
+{
+    s16 dy = (s16)mouse_dy;
+    mouse_dy -= dy;
+    return dy;
+}
+
+bool host_mouse_pos(s16 *ex, s16 *ey)
+{
+    if (!mouse_inside) return false;
+    if (ex) *ex = mouse_pos_x;
+    if (ey) *ey = mouse_pos_y;
+    return true;
+}
+
+bool host_mouse_held(void) { return mouse_held; }
+
+bool host_mouse_event(MouseEvent *event)
+{
+    if (mouse_head == mouse_tail) return false;
+    *event = mouse_queue[mouse_head];
+    mouse_head = (mouse_head + 1) % MOUSE_QUEUE_SIZE;
+    return true;
+}
+
+bool host_mouse_click(s16 *ex, s16 *ey)
+{
+    MouseEvent event;
+    while (host_mouse_event(&event)) {
+        if (!event.down) continue;
+        *ex = event.x;
+        *ey = event.y;
+        return true;
+    }
+    return false;
 }
 
 /* ---------------------------------------------------------------- speaker, files, errors */

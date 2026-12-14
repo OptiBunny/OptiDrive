@@ -70,6 +70,18 @@ bool host_xt_key_down(u8 xt_scan);
 /* ---- Joystick: first connected gamepad. Axes -32768..32767, buttons bit0 = A, bit1 = B. */
 bool host_joy_read(s16 *x, s16 *y, u8 *buttons);
 
+/* ---- Optional mouse input. Events are collected by the main event pump. Positions and
+ * motion use the 320 x 200 game grid, also on the wide Amiga screens. */
+typedef struct { s16 x, y; bool down; uint64_t ns; } MouseEvent;
+void host_enable_mouse(void);
+bool host_mouse_enabled(void);
+void host_mouse_flush(void);
+s16  host_mouse_motion_y(void);
+bool host_mouse_pos(s16 *x, s16 *y);
+bool host_mouse_click(s16 *x, s16 *y);  /* next press, skipping releases */
+bool host_mouse_event(MouseEvent *event);
+bool host_mouse_held(void);
+
 /* ---- PC speaker: PIT channel 2 divisor and the port 61h gate (bits 0 and 1 both set = sounding).
  * divisor 0 means 65536. Changes take effect from the current tick onward. */
 void host_speaker(u16 divisor, bool on);

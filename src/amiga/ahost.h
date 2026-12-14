@@ -53,5 +53,11 @@ void ahost_set_key_handler(void (*handler)(u8 code, u16 qualifier));
  * the first gamepad (stick or d-pad, A or B). */
 void ahost_joystick(bool *up, bool *down, bool *left, bool *right, bool *fire);
 
+/* The title, showroom and replay menu own the pointer until amiga_screens_end().
+ * Only the showroom handles Ctrl-R (Back). Read clicks in the menu loop, never in the VBL. */
+void ahost_menu_begin(bool back);
+bool ahost_mouse_fire(s16 *x, s16 *y);
+int  ahost_mouse_vertical(void);    /* -1 up, 0 neutral, 1 down */
+
 /* ---- Errors: shows a message box, shuts down and exits with code 3. */
 _Noreturn void ahost_fatal(const char *fmt, ...);
