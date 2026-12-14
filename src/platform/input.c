@@ -5,6 +5,7 @@
  * called routines left in it (the drained key, the last key read by the pause's getkey_wait, or 0x201
  * from the joystick reader). The internal helpers below thread that DX value explicitly. */
 #include "input.h"
+#include <string.h>
 
 #include "../host.h"
 #include "../symbols.h"
@@ -59,24 +60,17 @@ static u16 getkey_wait_dx(u16 *dx);
 
 /* ---------------------------------------------------------------- mouse (PORT) */
 
-/* PORT: mouse-only control (docs/superpowers/specs/2026-09-16-left-button-mouse-design.md). Driving
- * steers by absolute pointer position (mouse_steer_abs); the left button drives by gesture (hold =
- * accelerate / steer / brake, tap = gear / sound / gearbox display / fire, a long hold on QUIT ends
- * the drive, double click on the road = pause). Right button, wheel, middle and side buttons do
- * nothing. Buttons held: bit0 left, bit1 right, bit2 middle, bit3 X1, bit4 X2. */
-typedef struct { s16 off_y; u8 held; s16 wheel; bool known; s16 x, y; } MouseState;
+/* Steering is absolute. Only menus use vertical movement. */
+static bool mouse_selecting;
+static int menu_mode;
+static MouseScroll menu_scroll;
+static int clicked_row;
 
-static s16 mouse_off_y;         /* relative vertical offset, menus only */
-static uint64_t mouse_off_ns;
-
-/* PORT: left-button gestures (spec 2026-09-16-left-button-mouse-design.md). A press latches its
- * target until release; released before MOUSE_HOLD_MS it is a tap, still pressed at MOUSE_HOLD_MS
- * it is a hold; two taps within MOUSE_DOUBLE_MS on the road pause. */
+/* Latch the original target through a drag. Use event timestamps so two quick
+ * clicks between simulation ticks still count as a double click. */
 static uint64_t press_ns;        /* 0 = no press in progress */
 static int      press_cell;      /* cell latched at press time, CELL_NONE = road */
-static bool     press_used;      /* a discrete action already fired for this press */
-static uint64_t prev_tap_ns;     /* release time of the previous tap */
-static uint64_t pending_fire_ns; /* road tap's fire, waiting out the double-click window */
+static uint64_t pending_fire_ns;
 static u8       fire_polls;
 static u8       gear_polls;
 static s16      gear_dir;
@@ -86,19 +80,13 @@ static u16      key_pending;     /* GBOX tap: the 'd' character word, returned b
  * text_input_line instead of converting them into Enter/Esc. */
 static bool mouse_ui_capture;
 
-static MouseState mouse_poll(void)
+void input_reset_mouse(void)
 {
-    s16 dy; u8 held; s16 wheel;
-    host_mouse_read(NULL, &dy, &held, &wheel);              /* dx unused: steering is absolute */
-    uint64_t now = host_time_ns();
-    if (mouse_off_ns == 0) mouse_off_ns = now;
-    u32 dt = (u32)((now - mouse_off_ns) / 1000000u);
-    mouse_off_ns = now;
-    if (dt > 250u) dt = 250u;                               /* cap after a stall */
-    mouse_off_y = mouse_steer_step(mouse_off_y, dy, dt);
-    MouseState s = { mouse_off_y, held, wheel, false, -1, -1 };
-    s.known = host_mouse_pos(&s.x, &s.y);                   /* steering and the on-screen cells */
-    return s;
+    if (!host_mouse_enabled()) return;
+    host_mouse_flush();
+    press_ns = pending_fire_ns = 0;
+    menu_scroll = (MouseScroll){0};
+    gear_polls = fire_polls = key_pending = 0;
 }
 
 static void mouse_sound_toggle(void)
@@ -122,44 +110,32 @@ static void mouse_pause(void)
 
 static void mouse_gestures(void)
 {
-    uint64_t now = host_time_ns();
-    s16 ex, ey;
-    u8 btn;
-    uint64_t ns;
-    while (host_mouse_click(&ex, &ey, &btn, &ns)) {
-        if (btn != 0x01) continue;                       /* left button only */
-        bool dbl = mouse_is_double(ns, prev_tap_ns);
-        int cell = drive_cell_at(ex, ey);
-        if (dbl) {
-            pending_fire_ns = 0;                         /* the first tap was half of a double */
-            if (cell == CELL_NONE) {
-                mouse_pause();
-                prev_tap_ns = 0;
-                press_ns = 0;                            /* the pause consumed the pointer */
-                continue;
+    MouseEvent event;
+    while (host_mouse_event(&event)) {
+        if (!event.down) {
+            if (press_ns && mouse_is_tap(press_ns, event.ns)) {
+                if (press_cell == CELL_NONE) pending_fire_ns = event.ns;
+                else if (press_cell == CELL_STEER_L || press_cell == CELL_STEER_R || press_cell == CELL_BRAKE)
+                    fire_polls = FIRE_PULSE_POLLS;
             }
+            press_ns = 0;
+            continue;
         }
-        press_ns = ns ? ns : now;
-        press_cell = cell;
-        press_used = false;
-        if (cell == CELL_GEAR_UP)        { gear_dir =  1; gear_polls = FIRE_PULSE_POLLS; press_used = true; }
-        else if (cell == CELL_GEAR_DOWN) { gear_dir = -1; gear_polls = FIRE_PULSE_POLLS; press_used = true; }
-        else if (cell == CELL_SOUND)     { mouse_sound_toggle(); press_used = true; }
-        else if (cell == CELL_GBOX)      { key_pending = 0xFF00u | 'd'; press_used = true; }
+        press_cell = drive_cell_at(event.x, event.y);
+        if (press_cell == CELL_NONE && mouse_is_double(event.ns, pending_fire_ns)) {
+            pending_fire_ns = press_ns = 0;
+            mouse_pause();
+            return;
+        }
+        press_ns = event.ns;
+        if (press_cell == CELL_GEAR_UP || press_cell == CELL_GEAR_DOWN) {
+            gear_dir = press_cell == CELL_GEAR_UP ? 1 : -1;
+            gear_polls = FIRE_PULSE_POLLS;
+        } else if (press_cell == CELL_SOUND) mouse_sound_toggle();
+        else if (press_cell == CELL_GBOX) key_pending = 0xFF00u | 'd';
     }
-    if (press_ns != 0 && (host_mouse_buttons() & 0x01) == 0) {
-        bool tap = mouse_is_tap(press_ns, now);
-        /* PORT: a tap on a cell with no discrete action (road, steer, brake) arms the neutral fire
-         * pulse, so a tap on the drawn strip advances the wait screens; gear/sound taps already
-         * consumed the press. Fire stays direction 0. */
-        bool drive = press_cell == CELL_NONE || press_cell == CELL_STEER_L ||
-                     press_cell == CELL_STEER_R || press_cell == CELL_BRAKE;
-        if (tap && drive && !press_used)
-            pending_fire_ns = now;                       /* fire once the double window passes */
-        if (tap) prev_tap_ns = now;                      /* only a tap can start a double click */
-        press_ns = 0;
-    }
-    if (pending_fire_ns != 0 && now - pending_fire_ns >= (uint64_t)MOUSE_DOUBLE_MS * 1000000u) {
+    if (!host_mouse_held()) press_ns = 0;    /* focus lost or pointer left the viewport */
+    if (pending_fire_ns && host_time_ns() >= pending_fire_ns + (uint64_t)MOUSE_DOUBLE_MS * 1000000u) {
         pending_fire_ns = 0;
         fire_polls = FIRE_PULSE_POLLS;
     }
@@ -168,12 +144,12 @@ static void mouse_gestures(void)
 /* PORT: the strip cell latched by the press in progress, for the renderer's pressed highlight. */
 int mouse_press_cell(void)
 {
-    return press_ns != 0 ? press_cell : CELL_NONE;
+    return press_ns && host_mouse_held() ? press_cell : CELL_NONE;
 }
 
 static u16 mouse_drive(void)
 {
-    MouseState s = mouse_poll();
+    s16 x = 0, y = 0;
     mouse_gestures();
     uint64_t now = host_time_ns();
 
@@ -191,16 +167,17 @@ static u16 mouse_drive(void)
     }
     /* PORT: QUIT held for MOUSE_QUIT_MS is the keyboard Esc word (0xFFFF). The press is consumed
      * so its release is not a tap; a release before that is a tap that does nothing. */
-    if (press_ns != 0 && press_cell == CELL_QUIT && (s.held & 0x01) != 0 && mouse_is_quit_hold(press_ns, now)) {
+    if (press_ns != 0 && press_cell == CELL_QUIT && host_mouse_held() && mouse_is_quit_hold(press_ns, now)) {
         press_ns = 0;
         return 0xFFFFu;
     }
 
     /* PORT: absolute pointer steering. In demo mode a parked pointer must not count as input
      * (sim_tick ends the demo on any nonzero word), so only gestures reach the simulation there. */
-    s16 steer = DSW(DS_demo_mode) != 0 ? 0 : mouse_steer_abs(s.known, s.x, s.y);
+    bool known = host_mouse_pos(&x, &y);
+    s16 steer = DSW(DS_demo_mode) != 0 ? 0 : mouse_steer_abs(known, x, y);
     bool up = false, down = false;
-    bool holding = press_ns != 0 && (s.held & 0x01) != 0 && mouse_is_hold(press_ns, now);
+    bool holding = press_ns != 0 && host_mouse_held() && mouse_is_hold(press_ns, now);
     if (holding) {
         switch (press_cell) {
         case CELL_STEER_L: steer = (s16)-MOUSE_OFF_THRESH; up = true; break;   /* accelerate + turn */
@@ -284,48 +261,38 @@ static u16 getkey_kbd_joy_edge(u16 *dx)
     return r;
 }
 
-/* PORT: menus with the left button only — a click elsewhere is Enter, the BACK cell is Esc and the
- * SND cell toggles sound. The right-click binding is gone. The cells are redrawn idempotently each
- * poll (menu screens are static, so the same bytes are rewritten). */
-static void mouse_menu_cells(void)
-{
-    s16 ex, ey;
-    int hover = host_mouse_pos(&ex, &ey) ? menu_cell_at(ex, ey) : MENU_CELL_NONE;
-    /* Redraw both cells in full every poll. Repainting only the hovered cell leaves the previous
-     * highlight behind (nothing else repaints the band) on static menu screens. The drawn box is
-     * exactly the hit band, so nothing is clickable but invisible. */
-    gfx_set_text_colours(0x0F, 0);
-    gfx_fill_rect(232, 176, 52, 16, 0x00);
-    gfx_fill_rect(290, 176, 22, 16, 0x00);
-    if (hover == MENU_CELL_BACK)  gfx_fill_rect(232, 176, 52, 16, 0x08);
-    if (hover == MENU_CELL_SOUND) gfx_fill_rect(290, 176, 22, 16, 0x08);
-    draw_rect_outline(232, 176, 283, 191, 0x0F);
-    draw_rect_outline(290, 176, 311, 191, 0x0F);
-    gfx_draw_text("BACK", 244, 181);
-    gfx_draw_text("SND", 295, 181);
-}
+int mouse_menu_mode(void) { return menu_mode; }
 
 static u16 mouse_menu(void)
 {
-    if (mouse_ui_capture) return 0;                         /* PORT: on-screen keyboard owns clicks */
-    mouse_menu_cells();
-    s16 ex, ey;
-    u8 btn;
-    uint64_t ns;
-    while (host_mouse_click(&ex, &ey, &btn, &ns)) {
-        if (btn != 0x01) continue;                       /* left button only */
-        switch (menu_cell_at(ex, ey)) {
+    if (!host_mouse_enabled() || mouse_ui_capture) return 0;
+    s16 x, y;
+    while (host_mouse_click(&x, &y)) {
+        menu_scroll.offset = 0;
+        host_mouse_motion_y();
+        if (menu_mode == MOUSE_CONFIRM) {
+            int answer = mouse_exit_key(x, y);
+            if (answer) return (u16)answer;
+            continue;
+        }
+        if (menu_mode != MOUSE_MENU || DSB(DS_modal_pause)) return 0x0D;
+        switch (menu_cell_at(x, y)) {
         case MENU_CELL_SOUND: mouse_sound_toggle(); break;
-        case MENU_CELL_BACK:  return 0x001B;             /* Esc */
-        default:              return 0x000D;             /* Enter */
+        case MENU_CELL_BACK:  return 0x1B;
+        default:
+            if (mouse_selecting && x >= 32 && x < 288 && y >= 90 && y < 110)
+                clicked_row = y >= 100;
+            return 0x0D;
         }
     }
-    MouseState s = mouse_poll();                         /* one poll per call: it consumes the deltas */
-    u16 dir = mouse_direction(0, s.off_y <= -MOUSE_OFF_THRESH, s.off_y >= MOUSE_OFF_THRESH);
-    u16 r = DSW((u16)(DS_joy_menu_scan + (u16)mouse_joy_nibble(dir) * 2));
-    if (r == DSW(DS_joy_menu_last)) return 0;
-    DSW(DS_joy_menu_last) = r;
-    return r;
+    s16 dy = host_mouse_motion_y();
+    if (!mouse_selecting || !dy || DSB(DS_modal_pause)) return 0;
+    if (host_mouse_pos(&x, &y) && menu_cell_at(x, y) != MENU_CELL_NONE) {
+        menu_scroll.offset = 0;
+        return 0;
+    }
+    int step = mouse_scroll_step(&menu_scroll, dy, host_time_ns());
+    return step < 0 ? 0x4800 : step > 0 ? 0x5000 : 0;
 }
 
 /* 0x67E8 getkey dispatch through CS:67F2[input_mode], with the mouse consulted when it yields nothing. */
@@ -366,6 +333,7 @@ u16 getkey_wait(void)
 void kbd_flush(void)
 {
     host_kbd_flush();
+    input_reset_mouse();
 }
 
 /* 0x8AFD */
@@ -445,10 +413,10 @@ u16 input_poll_drive(void)
         u16 held = held_controls(taps);
         if (held) return held;
     }
-    /* PORT: mouse driving when the keyboard is idle. */
-    u16 m = mouse_drive();
-    if (m != 0) return m;
-    return input_poll_drive_bios();                         /* joystick / last key */
+    /* Keyboard (including BIOS mode) and the gamepad take precedence. */
+    u16 word = input_poll_drive_bios();
+    if (word || !host_mouse_enabled()) return word;
+    return mouse_drive();
 }
 
 static u16 input_poll_drive_bios(void)
@@ -541,10 +509,38 @@ u16 getkey_until_deadline(void)
 /* 0x95B0 */
 int menu_key(void)
 {
+    if (host_mouse_enabled() && !mouse_ui_capture) menu_mode = MOUSE_MENU;
     s16 k = (s16)getkey_until_deadline();
+    menu_mode = MOUSE_NO_MENU;
     if (k == 0) return -1;
     if (k == 0x1B) return 1;
     return k;
+}
+
+/* Restrict motion to lists. Moving toward a button on a title or a results
+ * screen must never dismiss that screen. */
+int selection_key(void)
+{
+    mouse_selecting = true;
+    int k = menu_key();
+    mouse_selecting = false;
+    return k;
+}
+
+int replay_key(int *selection)
+{
+    clicked_row = -1;
+    int k = selection_key();
+    if (k == 0x0D && clicked_row >= 0) *selection = clicked_row;
+    return k;
+}
+
+bool confirm_exit(void)
+{
+    if (host_mouse_enabled()) menu_mode = MOUSE_CONFIRM;
+    int answer = toupper_c(getkey_wait());
+    menu_mode = MOUSE_NO_MENU;
+    return answer == 'Y';
 }
 
 /* 0x95D9 (signed char compare, result sign-extended) */
@@ -555,11 +551,8 @@ int toupper_c(int c)
     return ch;
 }
 
-/* 0x92A8 text_input_line — high-score name editor, PORT: mouse-capable on-screen keyboard. Keys kept
- * from the original: Enter 0x0D, Left 0x4B00, Right 0x4D00, Backspace 0x08, Del 0x5300, printable
- * 0x20..0x7A and the idle timeout. Insert/overwrite mode is dropped: the faithful editor body is not
- * ported. A clickable grid is added; the CANCEL cell clears and commits (an empty name is not
- * recorded, see scores_enter_name). The mouse is left-button only: other buttons do nothing. */
+/* Optional high-score keyboard. Clicks become the same keys the DOS editor
+ * already accepts so cursor movement, insert and timeout have one implementation. */
 enum { OSK_COLS = 7, OSK_ROWS = 5, OSK_CELLS = 32,
        OSK_X0 = 20, OSK_Y0 = 60, OSK_CW = 40, OSK_CH = 24 };
 
@@ -579,6 +572,7 @@ static int osk_hit(s16 ex, s16 ey)
     int col = (ex - OSK_X0) / OSK_CW;
     int row = (ey - OSK_Y0) / OSK_CH;
     if (col < 0 || col >= OSK_COLS || row < 0 || row >= OSK_ROWS) return -1;
+    if (row == 4 && col == 4) return 31;  /* double-width CANCEL */
     int i = row * OSK_COLS + col;
     return i < OSK_CELLS ? i : -1;
 }
@@ -592,106 +586,106 @@ static void osk_draw(const char *name, int hover)
     for (int i = 0; i < OSK_CELLS; i++) {
         s16 cx = (s16)(OSK_X0 + (i % OSK_COLS) * OSK_CW);
         s16 cy = (s16)(OSK_Y0 + (i / OSK_COLS) * OSK_CH);
-        if (i == hover) gfx_fill_rect((s16)(cx + 1), (s16)(cy + 1), OSK_CW - 2, OSK_CH - 2, 0x08);
-        draw_rect_outline(cx, cy, (s16)(cx + OSK_CW - 2), (s16)(cy + OSK_CH - 2), 0x07);
-        gfx_set_text_colours(0x0F, 0);
-        /* PORT: "CANCEL" is wider than a 40px cell; start it 2px in and let it overflow right into
-         * the empty cells 32..34 (not drawn), rather than shrink the shared font. */
-        gfx_draw_text(osk_label(i), (s16)(cx + (i == 31 ? 2 : 4)), (s16)(cy + 8));
+        s16 w = (i == 31 ? 2 : 1) * OSK_CW;
+        gfx_fill_rect(cx, cy, w, OSK_CH, i == hover ? 8 : 0);
+        draw_rect_outline(cx, cy, (s16)(cx + w - 2), (s16)(cy + OSK_CH - 2), i == hover ? 15 : 7);
+        const char *label = osk_label(i);
+        int px = cx + (w - (int)strlen(label) * 8) / 2;
+        gfx_draw_text(label, (s16)(px & ~7), (s16)(cy + 8));
     }
 }
 
+static int osk_key(const char *buf, s16 pos, s16 cursor, u16 timeout)
+{
+    int last = -2;
+    for (;;) {
+        int key = getkey();
+        if (key) return key;
+        s16 x, y;
+        while (host_mouse_click(&x, &y)) {
+            int cell = osk_hit(x, y);
+            if (cell < 0) continue;
+            if (cell < 26) return 'A' + cell;
+            static const int keys[] = { ' ', 0x4B00, 0x4D00, 0x08, 0x0D, -2 };
+            return keys[cell - 26];
+        }
+        int hover = host_mouse_pos(&x, &y) ? osk_hit(x, y) : -1;
+        if (hover != last) {
+            if (last != -2) set_deadline(timeout);
+            last = hover;
+            osk_draw(buf, hover);
+            draw_glyph((s16)(0x58 + 8 * pos), 0x1E, cursor);
+        }
+        if (ticks_elapsed(DSW(DS_deadline_start)) >= DSW(DS_deadline_len)) return -1;
+        host_pump();
+    }
+}
+
+/* 0x92A8 text_input_line — high-score name editor */
 int text_input_line(char *buf, int maxlen, s16 x, s16 y, u16 timeout)
 {
-    (void)x; (void)y;                                     /* the grid replaces the original layout */
+    mouse_ui_capture = host_mouse_enabled();
+    if (mouse_ui_capture) {
+        x = 0x58; y = 0x1E;
+        gfx_clear_screen(0);
+    }
     s16 len = (s16)maxlen;
     s16 i;
     for (i = 0; i < len; i++) buf[i] = ' ';
     buf[len] = 0;
+    gfx_draw_text(buf, x, y);
 
     s16 pos = 0;
-    int last_hover = -2;                                  /* PORT: last drawn hover cell (live highlight) */
-    mouse_ui_capture = true;                              /* PORT: grid owns the queued clicks */
-    gfx_clear_screen(0);
-    osk_draw(buf, -1);
+    s16 cur_h = 2;                              /* cursor glyph index: 2 overwrite, 8 insert */
+    s16 insert = 0;
+    draw_glyph(x, y, 2);
     set_deadline(timeout);
 
     for (;;) {
-        bool acted = false;
-        u16 key = getkey();
-        if (key != 0) {
-            acted = true;
-            if (key == 0x0D) break;                        /* Enter */
-            set_deadline(timeout);                         /* idle timeout restarts after a key */
-            if (key == 0x4D00) {                           /* Right */
-                if (len - 1 > pos) pos++;
-            } else if (key == 0x4B00) {                    /* Left */
-                if (pos != 0) pos--;
-            } else if (key == 0x08) {                      /* Backspace */
-                if (pos != 0) { pos--; buf[pos] = ' '; }
-            } else if (key == 0x5300) {                    /* Del */
-                for (i = pos; len - 1 > i; i++) buf[i] = buf[i + 1];
-                buf[len - 1] = ' ';
-            } else if (key >= 0x20 && key <= 0x7A) {
-                buf[pos] = (char)key;
-                if (len - 1 > pos) pos++;
-            } else {
-                acted = false;                             /* nothing changed */
+        int key = mouse_ui_capture ? osk_key(buf, pos, cur_h, timeout) : menu_key();
+        if (key == -2) { buf[0] = 0; break; }  /* CANCEL */
+        if (key == -1) break;                   /* timeout */
+        if (key == 0x0D) break;                 /* Enter */
+        set_deadline(timeout);                  /* idle timeout restarts after every other key */
+
+        if (key == 0x4D00) {                    /* Right */
+            draw_glyph((s16)(x + (pos << 3)), y, cur_h);
+            if (len - 1 > pos) pos++;
+        } else if (key == 0x4B00) {             /* Left */
+            draw_glyph((s16)(x + (pos << 3)), y, cur_h);
+            if (pos != 0) pos--;
+        } else if (key == 0x5200) {             /* Ins */
+            draw_glyph((s16)(x + (pos << 3)), y, cur_h);
+            if (insert == 0) { insert = 1; cur_h = 8; }
+            else             { insert = 0; cur_h = 2; }
+        } else if (key == 0x5300) {             /* Del */
+            for (i = pos; len - 1 > i; i++) buf[i] = buf[i + 1];
+            buf[len - 1] = ' ';
+            gfx_draw_text(buf, x, y);
+        } else if (key == 0x08) {               /* Backspace */
+            if (pos == 0) continue;             /* no redraw */
+            pos--;
+            buf[pos] = ' ';
+            gfx_draw_text(buf, x, y);
+        } else if (key >= 0x20 && key <= 0x7A) {
+            if (insert) {
+                /* Faithful quirk: the loop stops at i > pos, so buf[pos+1] keeps its old value and the
+                 * old buf[pos] is overwritten instead of shifted. */
+                for (i = (s16)(len - 2); i > pos; i--) buf[i + 1] = buf[i];
             }
+            buf[pos] = (char)key;
+            if (len - 1 > pos) pos++;
+            gfx_draw_text(buf, x, y);
         } else {
-            s16 ex, ey;
-            u8 btn;
-            while (host_mouse_click(&ex, &ey, &btn, NULL)) {
-                if (btn != 0x01) continue;                 /* left button only */
-                acted = true;
-                int cell = osk_hit(ex, ey);
-                if (cell >= 0) {
-                    set_deadline(timeout);
-                    if (cell < 26) {                       /* letter */
-                        buf[pos] = (char)('A' + cell);
-                        if (len - 1 > pos) pos++;
-                    } else if (cell == 26) {               /* SPACE */
-                        buf[pos] = ' ';
-                        if (len - 1 > pos) pos++;
-                    } else if (cell == 27) {               /* < */
-                        if (pos != 0) pos--;
-                    } else if (cell == 28) {               /* > */
-                        if (len - 1 > pos) pos++;
-                    } else if (cell == 29) {               /* DEL */
-                        if (pos != 0) { pos--; buf[pos] = ' '; }
-                    } else if (cell == 30) {               /* OK */
-                        goto done;
-                    } else {                               /* CANCEL (31): clear and commit */
-                        buf[0] = 0;
-                        goto done;
-                    }
-                }
-            }
+            continue;                           /* other keys (incl. Esc = 1): no redraw */
         }
-        s16 hx, hy;
-        int hover = host_mouse_pos(&hx, &hy) ? osk_hit(hx, hy) : -1;
-        if (hover != last_hover) {                          /* PORT: redraw on motion, restart idle timeout */
-            last_hover = hover;
-            set_deadline(timeout);
-            acted = true;
-        }
-        if (!acted) {
-            if (ticks_elapsed(DSW(DS_deadline_start)) >= DSW(DS_deadline_len)) break;
-            host_pump();
-            continue;
-        }
-        gfx_clear_screen(0);
-        osk_draw(buf, hover);
-        host_present_now();
+        draw_glyph((s16)(x + (pos << 3)), y, cur_h);
     }
-done:
-    mouse_ui_capture = false;                             /* PORT: release the click queue */
-    {   /* PORT: drain, so no queued click outlives the editor (scores_show's menu_key would eat it) */
-        s16 ex, ey;
-        u8 b;
-        while (host_mouse_click(&ex, &ey, &b, NULL)) { }
+    draw_glyph((s16)(x + (pos << 3)), y, cur_h);  /* remove the cursor */
+    if (mouse_ui_capture) {
+        mouse_ui_capture = false;
+        input_reset_mouse();
     }
-    buf[len] = 0;
-    /* TODO(verify): the original returns whatever AX draw_glyph left; the only caller ignores it. */
+    /* TODO(verify): the original returns whatever AX draw_glyph left; the only caller (0x1482) ignores it. */
     return 0;
 }

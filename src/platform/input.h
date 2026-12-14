@@ -3,6 +3,7 @@
  * 0xA12F (port/spec/platform.md §4.5, game_flow.md for the name editor). Keys come from the host's BIOS
  * keyboard queue (host_kbd_*); the joystick is emulated from host_joy_read(). */
 #include "../mem.h"
+#include "../mouse.h"
 
 u16  input_poll_drive(void);        /* 0x5C24 direction/fire/hotkeys for driving and "press fire" waits */
 u16  getkey(void);                  /* 0x67E8 non-blocking menu key (dispatch on input_mode DS:6422) */
@@ -18,25 +19,8 @@ u8   joy_read(void);                /* 0xA12F direction + button bits (emulated 
  * see game_flow.md scores_enter_name and platform.md §4.8 note. */
 int  text_input_line(char *buf, int maxlen, s16 x, s16 y, u16 timeout);
 
-/* Mouse control policy (docs/superpowers/specs/2026-09-16-mouse-control-design.md). Pure integer
- * arithmetic, host-free, so the scratch self-check can exercise it without linking the game.
- * Driving steers by absolute pointer position (mouse_steer_abs below); MOUSE_OFF_THRESH is the
- * dead-zone half-width around the window centre and the single feel knob. The relative,
- * auto-centring offset (mouse_steer_step) now serves only the menus' vertical flick. */
-#define MOUSE_OFF_MAX        120
-#define MOUSE_OFF_THRESH      30
-#define MOUSE_DECAY_PER_MS     1
-
-static inline s16 mouse_steer_step(s16 off, s16 dx, u32 dt_ms)
-{
-    s32 o = (s32)off + dx;
-    if (o > MOUSE_OFF_MAX) o = MOUSE_OFF_MAX;
-    else if (o < -MOUSE_OFF_MAX) o = -MOUSE_OFF_MAX;
-    s32 decay = (s32)MOUSE_DECAY_PER_MS * (s32)dt_ms;
-    if (o > 0) { o -= decay; if (o < 0) o = 0; }
-    else if (o < 0) { o += decay; if (o > 0) o = 0; }
-    return (s16)o;
-}
+/* Half-width of the neutral zone for pointer steering. */
+#define MOUSE_OFF_THRESH 30
 
 static inline u16 mouse_direction(s16 off, bool up, bool down)
 {
@@ -51,17 +35,7 @@ static inline u16 mouse_direction(s16 off, bool up, bool down)
     return 0;
 }
 
-static inline u8 mouse_joy_nibble(u16 dir)
-{
-    switch (dir) {                                          /* 1 up, 2 down, 4 right, 8 left */
-    case 1: return 1; case 2: return 1 | 4; case 3: return 4; case 4: return 2 | 4;
-    case 5: return 2; case 6: return 2 | 8; case 7: return 8; case 8: return 1 | 8;
-    default: return 0;
-    }
-}
-
-/* Left-button gestures (spec 2026-09-16-left-button-mouse-design.md). Pure predicates so the
- * scratch harness can exercise the boundaries. */
+/* A short tap, a sustained press and a deliberate hold on QUIT are distinct. */
 #define MOUSE_HOLD_MS    180
 #define MOUSE_DOUBLE_MS  300
 #define MOUSE_QUIT_MS    600      /* QUIT cell: held this long ends the drive; a tap does nothing */
@@ -80,8 +54,6 @@ static inline bool mouse_is_double(uint64_t press_ns, uint64_t prev_tap_ns)
 static inline bool mouse_is_quit_hold(uint64_t press_ns, uint64_t now_ns)
 { return now_ns - press_ns >= (uint64_t)MOUSE_QUIT_MS * 1000000u; }
 
-/* PORT: on-screen driving strip hit-test (spec 2026-09-16-left-button-mouse-design.md); the original
- * has no mouse cells. */
 /* Driving strip over the dashboard, EGA 320x200. Cells are half-open [x0, x1). */
 enum { CELL_NONE = 0, CELL_STEER_L, CELL_STEER_R, CELL_GEAR_UP, CELL_GEAR_DOWN, CELL_BRAKE, CELL_SOUND,
        CELL_QUIT, CELL_GBOX };
@@ -143,17 +115,10 @@ static inline int strip_cell_state(int cell, int hover, int held)
     return cell == hover ? STRIP_HOVER : STRIP_IDLE;
 }
 
-/* PORT: menu sound/back cells (spec 2026-09-16-left-button-mouse-design.md); the original has no
- * mouse cells. */
-/* Menu screens carry ♪ and BACK at the right end of the same strip zone; menus and the driving
- * strip never share a screen, so the ranges may coincide. */
-enum { MENU_CELL_NONE = 0, MENU_CELL_SOUND, MENU_CELL_BACK };
-
-/* PORT: hit-test a pointer position against the menu cells. */
-static inline int menu_cell_at(s16 ex, s16 ey)
-{
-    if (ey < 176 || ey >= 192) return MENU_CELL_NONE;
-    if (ex >= 290 && ex < 312) return MENU_CELL_SOUND;
-    if (ex >= 232 && ex < 284) return MENU_CELL_BACK;
-    return MENU_CELL_NONE;
-}
+/* Mouse state transitions at stage boundaries and DOS menu prompts. */
+void input_reset_mouse(void);
+int selection_key(void);
+int replay_key(int *selection);
+bool confirm_exit(void);
+enum { MOUSE_NO_MENU, MOUSE_MENU, MOUSE_CONFIRM };
+int mouse_menu_mode(void);

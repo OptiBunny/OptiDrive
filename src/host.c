@@ -33,15 +33,12 @@ static u16 kbd_buf[KBD_SIZE];
 static int kbd_head, kbd_tail;
 
 /* Mouse: raw SDL state, converted to EGA 320x200 coordinates on the way in. */
-static s16 mouse_dx;
-static s16 mouse_dy;
-static s16 mouse_wheel;
-static u8 mouse_held;
+static bool mouse_enabled, mouse_inside, mouse_held;
 static s16 mouse_pos_x, mouse_pos_y;
-static bool mouse_inside;      /* pointer known to be in the window: enter/motion set it, leave/focus loss clear it */
-#define MOUSE_CLICK_MAX 8
-static struct { s16 x, y; u8 button; uint64_t ns; } mouse_clicks[MOUSE_CLICK_MAX];
-static int mouse_click_head, mouse_click_tail;
+static float mouse_dy;
+#define MOUSE_QUEUE_SIZE 16
+static MouseEvent mouse_queue[MOUSE_QUEUE_SIZE];
+static int mouse_head, mouse_tail;
 
 /* Speaker state and square-wave generator. */
 static u16 spk_div;
@@ -499,6 +496,40 @@ static const u16 BINDING_KEYS[KB_COUNT] = {
     [KB_SOUND_OFF] = 0x1011,  [KB_SOUND_ON] = 0x1F13,  [KB_JOYSTICK] = 0x240A, [KB_KEYBOARD] = 0x250B,
 };
 
+/* Only the game rectangle is interactive. The renderer presents both 320x200 DOS
+ * and 640x200 Amiga frames in a 4:3 logical viewport, possibly letterboxed. */
+static void mouse_event(SDL_Event *ev)
+{
+    bool motion = ev->type == SDL_EVENT_MOUSE_MOTION;
+    if (!motion && ev->button.button != SDL_BUTTON_LEFT) return;
+    if (frame_w <= 0 || !SDL_ConvertEventToRenderCoordinates(renderer, ev)) return;
+    float x = motion ? ev->motion.x : ev->button.x;
+    float y = motion ? ev->motion.y : ev->button.y;
+    float height = (float)(frame_w * 3 / 4);
+    if (!(x >= 0 && x < frame_w && y >= 0 && y < height)) {
+        host_mouse_flush();
+        return;
+    }
+    mouse_inside = true;
+    mouse_pos_x = (s16)(x * 320 / frame_w);
+    mouse_pos_y = (s16)(y * 200 / height);
+    if (motion) {
+        mouse_dy = SDL_clamp(mouse_dy + ev->motion.yrel * 200 / height, -200.0f, 200.0f);
+        return;
+    }
+    bool down = ev->type == SDL_EVENT_MOUSE_BUTTON_DOWN;
+    if (mouse_held == down) return;
+    int next = (mouse_tail + 1) % MOUSE_QUEUE_SIZE;
+    if (next == mouse_head) {
+        host_mouse_flush();
+        return;
+    }
+    mouse_held = down;
+    Uint64 ns = ev->button.timestamp ? ev->button.timestamp : SDL_GetTicksNS();
+    mouse_queue[mouse_tail] = (MouseEvent){ mouse_pos_x, mouse_pos_y, down, ns };
+    mouse_tail = next;
+}
+
 static void process_events(void)
 {
     SDL_Event ev;
@@ -545,60 +576,12 @@ static void process_events(void)
             break;
         case SDL_EVENT_MOUSE_MOTION:
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
-        case SDL_EVENT_MOUSE_BUTTON_UP: {
-            SDL_ConvertEventToRenderCoordinates(renderer, &ev);
-            mouse_inside = true;
-            float rx, ry;
-            if (ev.type == SDL_EVENT_MOUSE_MOTION) {
-                mouse_dx = (s16)(mouse_dx + (s16)ev.motion.xrel);
-                mouse_dy = (s16)(mouse_dy + (s16)ev.motion.yrel);
-                rx = ev.motion.x;
-                ry = ev.motion.y;
-            } else {
-                rx = ev.button.x;
-                ry = ev.button.y;
-            }
-            if (frame_w > 0 && frame_h > 0) {                /* window -> EGA 320x200 */
-                float logical_h = (float)frame_h * 6.0f / 5.0f;   /* coordinates are renderer-logical */
-                mouse_pos_x = (s16)(rx * 320.0f / (float)frame_w);
-                mouse_pos_y = (s16)(ry * 200.0f / logical_h);
-            }
-            if (ev.type != SDL_EVENT_MOUSE_MOTION) {
-                u8 bit = 0;
-                switch (ev.button.button) {
-                case SDL_BUTTON_LEFT:   bit = 0x01; break;
-                case SDL_BUTTON_RIGHT:  bit = 0x02; break;
-                case SDL_BUTTON_MIDDLE: bit = 0x04; break;
-                case SDL_BUTTON_X1:     bit = 0x08; break;
-                case SDL_BUTTON_X2:     bit = 0x10; break;
-                default: break;
-                }
-                if (ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
-                    mouse_held |= bit;
-                    int next = (mouse_click_tail + 1) % MOUSE_CLICK_MAX;
-                    if (bit && next != mouse_click_head) {   /* full or unmapped: drop, like kbd_push */
-                        mouse_clicks[mouse_click_tail].x = mouse_pos_x;
-                        mouse_clicks[mouse_click_tail].y = mouse_pos_y;
-                        mouse_clicks[mouse_click_tail].button = bit;
-                        mouse_clicks[mouse_click_tail].ns = ev.button.timestamp ? ev.button.timestamp : SDL_GetTicksNS();
-                        mouse_click_tail = next;
-                    }
-                } else {
-                    mouse_held &= (u8)~bit;
-                }
-            }
-            break;
-        }
-        case SDL_EVENT_MOUSE_WHEEL:
-            mouse_wheel = (s16)(mouse_wheel + (ev.wheel.y > 0 ? 1 : ev.wheel.y < 0 ? -1 : 0));
-            break;
-        case SDL_EVENT_WINDOW_MOUSE_ENTER:
-            mouse_inside = true;
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            if (mouse_enabled) mouse_event(&ev);
             break;
         case SDL_EVENT_WINDOW_MOUSE_LEAVE:
         case SDL_EVENT_WINDOW_FOCUS_LOST:
-            mouse_held = 0;                                  /* no stuck accelerate */
-            mouse_inside = false;                            /* no stuck steer or hover either */
+            if (mouse_enabled) host_mouse_flush();
             break;
         default:
             break;
@@ -624,43 +607,51 @@ bool host_joy_read(s16 *x, s16 *y, u8 *buttons)
     return true;
 }
 
-void host_mouse_read(s16 *dx, s16 *dy, u8 *held, s16 *wheel)
+void host_enable_mouse(void) { mouse_enabled = true; }
+bool host_mouse_enabled(void) { return mouse_enabled; }
+
+void host_mouse_flush(void)
 {
-    process_events();
-    if (dx) *dx = mouse_dx;
-    if (dy) *dy = mouse_dy;
-    if (held) *held = mouse_held;
-    if (wheel) *wheel = mouse_wheel;
-    mouse_dx = 0;
+    mouse_head = mouse_tail = 0;
+    mouse_held = mouse_inside = false;
     mouse_dy = 0;
-    mouse_wheel = 0;
+}
+
+s16 host_mouse_motion_y(void)
+{
+    s16 dy = (s16)mouse_dy;
+    mouse_dy -= dy;
+    return dy;
 }
 
 bool host_mouse_pos(s16 *ex, s16 *ey)
 {
-    process_events();
-    if (!mouse_inside || frame_w <= 0 || frame_h <= 0) return false;
+    if (!mouse_inside) return false;
     if (ex) *ex = mouse_pos_x;
     if (ey) *ey = mouse_pos_y;
     return true;
 }
 
-u8 host_mouse_buttons(void)
+bool host_mouse_held(void) { return mouse_held; }
+
+bool host_mouse_event(MouseEvent *event)
 {
-    process_events();
-    return mouse_held;
+    if (mouse_head == mouse_tail) return false;
+    *event = mouse_queue[mouse_head];
+    mouse_head = (mouse_head + 1) % MOUSE_QUEUE_SIZE;
+    return true;
 }
 
-bool host_mouse_click(s16 *ex, s16 *ey, u8 *button, uint64_t *ns)
+bool host_mouse_click(s16 *ex, s16 *ey)
 {
-    process_events();
-    if (mouse_click_head == mouse_click_tail) return false;
-    if (ex) *ex = mouse_clicks[mouse_click_head].x;
-    if (ey) *ey = mouse_clicks[mouse_click_head].y;
-    if (button) *button = mouse_clicks[mouse_click_head].button;
-    if (ns) *ns = mouse_clicks[mouse_click_head].ns;
-    mouse_click_head = (mouse_click_head + 1) % MOUSE_CLICK_MAX;
-    return true;
+    MouseEvent event;
+    while (host_mouse_event(&event)) {
+        if (!event.down) continue;
+        *ex = event.x;
+        *ey = event.y;
+        return true;
+    }
+    return false;
 }
 
 /* ---------------------------------------------------------------- speaker, files, errors */

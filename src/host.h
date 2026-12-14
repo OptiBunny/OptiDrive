@@ -70,21 +70,17 @@ bool host_xt_key_down(u8 xt_scan);
 /* ---- Joystick: first connected gamepad. Axes -32768..32767, buttons bit0 = A, bit1 = B. */
 bool host_joy_read(s16 *x, s16 *y, u8 *buttons);
 
-/* ---- Mouse: raw SDL state, no policy. dx and dy accumulate between calls and are consumed by
- * host_mouse_read. Buttons: bit0 left, bit1 right, bit2 middle, bit3 X1, bit4 X2. wheel is the
- * number of steps (+1 up, -1 down) since the last read. */
-void host_mouse_read(s16 *dx, s16 *dy, u8 *held, s16 *wheel);
-
-/* Current pointer and one queued press, both in EGA 320x200 screen coordinates. host_mouse_pos is
- * false until the pointer has entered the window and again after it leaves or focus is lost, so a
- * caller never steers or highlights from a stale position. ns receives the press event's timestamp
- * in nanoseconds (SDL's own clock), for tap/hold/double timing. */
-bool host_mouse_pos(s16 *ex, s16 *ey);
-bool host_mouse_click(s16 *ex, s16 *ey, u8 *button, uint64_t *ns);
-
-/* Held buttons only, side-effect-free (does not consume motion or wheel), so a renderer can
- * highlight an on-screen control without stealing input from host_mouse_read. */
-u8 host_mouse_buttons(void);
+/* ---- Optional mouse input. Events are collected by the main event pump. Positions and
+ * motion use the 320 x 200 game grid, also on the wide Amiga screens. */
+typedef struct { s16 x, y; bool down; uint64_t ns; } MouseEvent;
+void host_enable_mouse(void);
+bool host_mouse_enabled(void);
+void host_mouse_flush(void);
+s16  host_mouse_motion_y(void);
+bool host_mouse_pos(s16 *x, s16 *y);
+bool host_mouse_click(s16 *x, s16 *y);  /* next press, skipping releases */
+bool host_mouse_event(MouseEvent *event);
+bool host_mouse_held(void);
 
 /* ---- PC speaker: PIT channel 2 divisor and the port 61h gate (bits 0 and 1 both set = sounding).
  * divisor 0 means 65536. Changes take effect from the current tick onward. */

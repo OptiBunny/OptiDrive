@@ -187,7 +187,7 @@ dos:
     gfx_select_target(gfx_screen_desc());
     gfx_set_text_colours(0x0F, 1);
     draw_text_centered(DSTR(0x63), 100);                 /* " BACK TO DOS (Y or other key) ? " */
-    if (toupper_c(getkey_wait()) != 'Y') goto intro;
+    if (!confirm_exit()) goto intro;
 
     /* PORT: DS:008A (Hercules) is never set, so always the EGA shutdown. */
     gfx_shutdown();
@@ -229,7 +229,7 @@ int play_again_menu(void)
             gfx_set_text_colours(b, a);
             draw_text_centered(DSTR(0xAC), 100);
             set_deadline(12000);
-            int k = menu_key();
+            int k = replay_key(&sel);
             if (k == 0x0D) { DSW(DS_demo_mode) = 0; return sel; }
             if (k == -1)   { DSW(DS_demo_mode) = 1; return sel; }
             if (k == 0x4800) break;                      /* Up -> sel = 0 */

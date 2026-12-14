@@ -266,6 +266,7 @@ int run_stage(void)
     blit_copy_own(far_rd(DGROUP, DS_car_handles));       /* dash */
     blit_copy_own(far_rd(DGROUP, DS_spr_roof));
     DSW(DS_g_stageTime) = 0;
+    input_reset_mouse();
     kb_set_active(true);                                  /* PORT: key bindings while driving */
     sim_amiga_stage_begin();                              /* AMIGA */
     enh_stage_begin();                                    /* ENH: enhanced renderer */
@@ -324,6 +325,7 @@ int run_stage(void)
         enh_life_reset();
         snd_set_loop(far_make(DGROUP, DS_SONG_INGAME));
     }
+    input_reset_mouse();
     kb_set_active(false);
     snd_stop_all();
     enh_stage_end();

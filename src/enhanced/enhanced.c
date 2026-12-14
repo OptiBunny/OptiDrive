@@ -1691,12 +1691,9 @@ static const char *const TD2_TIME[5] = {                  /* the "time" sprite a
 };
 #define TD2_UNITS_PER_TENTH 48                            /* 480 road units a mile (the results' 0x5A / 12 Hz) */
 
-/* PORT: extra 5x7 glyphs for the on-screen strip labels (spec 2026-09-16-left-button-mouse-design.md);
- * the original draws no strip. */
-/* 5x7 uppercase glyphs for the strip labels, rows top to bottom, bit 0x10 = leftmost pixel (same
- * shape as DIGITS). */
-static const char LETTER_SET[] = "BRAKESNDQUITGOX";        /* index into LETTERS */
-static const u8 LETTERS[15][7] = {
+/* The DOS and Amiga control overlays share Felipe's 5x7 lettering. */
+static const char LETTER_SET[] = "BRAKESNDQUITGOXCY";
+static const u8 LETTERS[17][7] = {
     /* B */ { 0x1E, 0x11, 0x11, 0x1E, 0x11, 0x11, 0x1E },
     /* R */ { 0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11 },
     /* A */ { 0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11 },
@@ -1712,6 +1709,8 @@ static const u8 LETTERS[15][7] = {
     /* G */ { 0x0E, 0x11, 0x10, 0x17, 0x11, 0x11, 0x0F },
     /* O */ { 0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E },
     /* X */ { 0x11, 0x11, 0x0A, 0x04, 0x0A, 0x11, 0x11 },
+    /* C */ { 0x0F, 0x10, 0x10, 0x10, 0x10, 0x10, 0x0F },
+    /* Y */ { 0x11, 0x11, 0x0A, 0x04, 0x04, 0x04, 0x04 },
 };
 
 /* k x k block at original coordinates (x, y) */
@@ -1729,7 +1728,7 @@ static void td2_digit(u32 *px, int k, int x, int d)
 }
 
 /* PORT: render a LETTERS subset at original coordinates; unknown chars are skipped. */
-static void draw_letters(u32 *px, int k, const char *s, int x, int y, u32 c)
+static void draw_letters(u32 *px, int sx, int sy, const char *s, int x, int y, u32 c)
 {
     for (int i = 0; s[i]; i++) {
         const char *f = strchr(LETTER_SET, s[i]);
@@ -1737,7 +1736,10 @@ static void draw_letters(u32 *px, int k, const char *s, int x, int y, u32 c)
         int gi = (int)(f - LETTER_SET);
         for (int row = 0; row < 7; row++)
             for (int col = 0; col < 5; col++)
-                if (LETTERS[gi][row] & (0x10 >> col)) block(px, k, x + i * 6 + col, y + row, c);
+                if (LETTERS[gi][row] & (0x10 >> col))
+                    for (int j = 0; j < sy; j++)
+                        for (int b = 0; b < sx; b++)
+                            px[((y + row) * sy + j) * 320 * sx + (x + i * 6 + col) * sx + b] = c;
     }
 }
 
@@ -1797,13 +1799,28 @@ static int last_btn_hover;
 static int last_btn_held;                                  /* cell latched by the press in progress */
 
 /* PORT: filled rectangle with an edge, for the on-screen strip cells. */
-static void out_rect(u32 *px, int k, int ex0, int ey0, int ex1, int ey1, u32 edge, u32 fill)
+static void out_rect(u32 *px, int sx, int sy, int x0, int y0, int x1, int y1, u32 edge, u32 fill)
 {
-    int ow = 320 * k;
-    for (int y = ey0 * k; y < ey1 * k; y++)
-        for (int x = ex0 * k; x < ex1 * k; x++)
-            px[(size_t)y * ow + x] =
-                (y < ey0 * k + k || y >= ey1 * k - k || x < ex0 * k + k || x >= ex1 * k - k) ? edge : fill;
+    for (int y = y0 * sy; y < y1 * sy; y++)
+        for (int x = x0 * sx; x < x1 * sx; x++)
+            px[y * 320 * sx + x] = y < (y0 + 1) * sy || y >= (y1 - 1) * sy ||
+                                    x < (x0 + 1) * sx || x >= (x1 - 1) * sx ? edge : fill;
+}
+
+static void menu_button(u32 *px, int sx, int sy, int x0, int y0, int x1, int y1, const char *label, bool hover)
+{
+    int x = (x0 + x1 + 1 - 6 * (int)strlen(label)) / 2;
+    out_rect(px, sx, sy, x0, y0, x1, y1, 0xFFFFFF, hover ? 0x0000AA : 0x222222);
+    draw_letters(px, sx, sy, label, x, (y0 + y1 - 7) / 2, 0xFFFFFF);
+}
+
+/* Draw into the composed frame. Menu art and the game's text cursor remain untouched. */
+void mouse_draw_menu(u32 *px, int sx, int sy, bool back)
+{
+    s16 x, y;
+    int hover = host_mouse_pos(&x, &y) ? menu_cell_at(x, y) : MENU_CELL_NONE;
+    if (back) menu_button(px, sx, sy, 232, 176, 284, 192, "BACK", hover == MENU_CELL_BACK);
+    menu_button(px, sx, sy, 290, 176, 312, 192, "SND", hover == MENU_CELL_SOUND);
 }
 
 /* PORT: triangle helper for the on-screen steer cells. */
@@ -1844,15 +1861,15 @@ static void draw_steer_buttons(u32 *px, int k)
         u32 edge = gfx_palette_rgb(15);
         int st = strip_cell_state(cell, hover, held);      /* idle dark grey, hover blue, pressed light blue */
         u32 fill = gfx_palette_rgb(st == STRIP_PRESSED ? 9 : st == STRIP_HOVER ? 1 : 8);
-        out_rect(px, k, x0, STRIP_Y0, x1, STRIP_Y1, edge, fill);
+        out_rect(px, k, k, x0, STRIP_Y0, x1, STRIP_Y1, edge, fill);
         if (cell == CELL_STEER_L) out_arrow(px, k, (x0 + x1) / 2, (STRIP_Y0 + STRIP_Y1) / 2, 4, -1, edge);
         if (cell == CELL_STEER_R) out_arrow(px, k, (x0 + x1) / 2, (STRIP_Y0 + STRIP_Y1) / 2, 4,  1, edge);
         if (cell == CELL_GEAR_UP)   out_arrow_v(px, k, (x0 + x1) / 2, (STRIP_Y0 + STRIP_Y1) / 2, 3, -1, edge);
         if (cell == CELL_GEAR_DOWN) out_arrow_v(px, k, (x0 + x1) / 2, (STRIP_Y0 + STRIP_Y1) / 2, 3,  1, edge);
-        if (cell == CELL_BRAKE)     draw_letters(px, k, "BRAKE", x0 + 6, STRIP_Y0 + 3, edge);
-        else if (cell == CELL_SOUND) draw_letters(px, k, "SND",  x0 + 4, STRIP_Y0 + 3, edge);
-        else if (cell == CELL_QUIT)  draw_letters(px, k, "QUIT", x0 + 6, STRIP_Y0 + 3, edge);
-        else if (cell == CELL_GBOX)  draw_letters(px, k, "GBOX", x0 + 3, STRIP_Y0 + 3, edge);
+        if (cell == CELL_BRAKE)     draw_letters(px, k, k, "BRAKE", x0 + 6, STRIP_Y0 + 6, edge);
+        else if (cell == CELL_SOUND) draw_letters(px, k, k, "SND",  x0 + 4, STRIP_Y0 + 6, edge);
+        else if (cell == CELL_QUIT)  draw_letters(px, k, k, "QUIT", x0 + 6, STRIP_Y0 + 6, edge);
+        else if (cell == CELL_GBOX)  draw_letters(px, k, k, "GBOX", x0 + 3, STRIP_Y0 + 6, edge);
     }
 }
 
@@ -1860,7 +1877,16 @@ static bool ov_dirty(void)
 {
     bool d = dirty;
     dirty = false;
-    if (active) {                                           /* refresh the button highlight live */
+    if (!host_mouse_enabled()) return d;
+    static int last_mode, last_menu_hover;
+    int mode = mouse_menu_mode(), hover = 0;
+    s16 x, y;
+    if (mode && host_mouse_pos(&x, &y))
+        hover = mode == MOUSE_CONFIRM ? mouse_exit_key(x, y) : menu_cell_at(x, y);
+    if (last_mode != mode || last_menu_hover != hover) d = true;
+    last_mode = mode;
+    last_menu_hover = hover;
+    if (active) {
         s16 ex, ey;
         int h = host_mouse_pos(&ex, &ey) ? drive_cell_at(ex, ey) : CELL_NONE;
         int held = mouse_press_cell();
@@ -1875,7 +1901,17 @@ static bool ov_dirty(void)
 
 static void ov_draw(u32 *px, int k)
 {
-    if (!active || k != OK) return;
+    if (!active) {
+        if (mouse_menu_mode() == MOUSE_MENU) mouse_draw_menu(px, k, k, true);
+        else if (mouse_menu_mode() == MOUSE_CONFIRM) {
+            s16 x, y;
+            int hover = host_mouse_pos(&x, &y) ? mouse_exit_key(x, y) : 0;
+            menu_button(px, k, k, 104, 118, 152, 138, "YES", hover == 'Y');
+            menu_button(px, k, k, 168, 118, 216, 138, "NO", hover == 'N');
+        }
+        return;
+    }
+    if (k != OK) return;
     uint64_t t0 = host_time_ns();
     for (int y = WIN_Y0; y < WIN_Y1; y++) {
         const u8 *p0 = gfx_ega_plane(0) + y * 40, *p1 = gfx_ega_plane(1) + y * 40;
@@ -1911,7 +1947,7 @@ static void ov_draw(u32 *px, int k)
             }
     draw_cracks(px, k);
     draw_timer(px, k);
-    draw_steer_buttons(px, k);
+    if (host_mouse_enabled()) draw_steer_buttons(px, k);
     stats_add(&stats_overlay_ms, t0);
 }
 

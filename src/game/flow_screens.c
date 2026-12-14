@@ -20,7 +20,7 @@ int car_select(void)
         set_deadline(12000);
         kbd_flush();
         if (DSW(DS_demo_mode) == 0) {
-            k = menu_key();
+            k = selection_key();
         } else {
             s16 n = (s16)((crt_rand() & 3) + 5);
             for (;;) {
