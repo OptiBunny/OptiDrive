@@ -39,8 +39,33 @@ static s16 joy_code(APTR table)
 }
 
 s16 read_joy(void) { return joy_code(0x1543E); }
-s16 joy_fire(void) { s16 f = read_fire(); SETD16(D_g_joyFire, f); return f; }
-s16 joy_dir(void)  { s16 d = read_joy();  SETD16(D_g_joyDir, d);  return d; }
+
+/* A click belongs to one game poll. The vertical blank also reads the physical
+ * joystick, so handling clicks in read_fire() would lose short taps there. */
+s16 joy_fire_at(s16 *x, s16 *y)
+{
+    s16 f = read_fire();
+    if (ahost_mouse_fire(x, y)) f = 1;
+    else *x = *y = -1;
+    SETD16(D_g_joyFire, f);
+    return f;
+}
+
+s16 joy_fire(void)
+{
+    s16 x, y;
+    return joy_fire_at(&x, &y);
+}
+
+s16 joy_dir(void)
+{
+    s16 d = read_joy();
+    int vertical = ahost_mouse_vertical();
+    if (!d && vertical) d = vertical > 0 ? 5 : 1;
+    SETD16(D_g_joyDir, d);
+    return d;
+}
+
 void fire_port_init(void) {}                            /* CIA-A DDRA bit 7 = input: nothing to emulate */
 
 /* ---------------------------------------------------------------- Ticks VBLInt */

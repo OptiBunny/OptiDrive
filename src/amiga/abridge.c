@@ -83,7 +83,7 @@ void amiga_close(void)
 
 int amiga_intro(void)
 {
-    amiga_screens_begin();
+    ahost_menu_begin(false);
     SETD16(D_g_abortKey, 0);
     s16 r = run_intro();                                /* -1 ran to the end, 1 interrupted */
     SETD16(D_demo_mode, 0);
@@ -93,7 +93,7 @@ int amiga_intro(void)
 
 int amiga_car_select(bool demo)
 {
-    amiga_screens_begin();
+    ahost_menu_begin(true);
     SETD16(D_g_abortKey, 0);
     SETD16(D_demo_mode, demo ? 1 : 0);
     load_cars_txt(1);
@@ -107,7 +107,7 @@ int amiga_car_select(bool demo)
 
 int amiga_play_again(void)
 {
-    amiga_screens_begin();
+    ahost_menu_begin(false);
     s16 r = play_again_menu();
     amiga_screens_end();
     return r;

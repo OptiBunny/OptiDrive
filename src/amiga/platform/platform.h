@@ -39,6 +39,7 @@ void fire_port_init(void);                       /* 0x153CC */
 s16  read_fire(void);                            /* 0x15402 / 0x11872: 1 = pressed */
 s16  read_joy(void);                             /* 0x15416 / 0x11886: 0 centre, 1 up .. 8 up-left, clockwise */
 s16  joy_fire(void);                             /* 0x153E4 */
+s16  joy_fire_at(s16 *x, s16 *y);               /* as joy_fire, with click position or (-1, -1) */
 s16  joy_dir(void);                              /* 0x153EC */
 
 /* ---- system (system.c) */

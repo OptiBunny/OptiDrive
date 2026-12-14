@@ -706,6 +706,9 @@ void showroom_drive_away(s16 idx)
         gfx_WaitTOF();
         busy_wait_until(t0 + delay);
         t0 = ticks();
+        /* SND and BACK remain live while the selected car drives away. */
+        s16 mx, my;
+        ahost_mouse_fire(&mx, &my);
         poll_input();
         if (D16(D_g_abortKey)) done = 1;
     } while (!done);
@@ -733,8 +736,10 @@ s16 car_select(void)
     u32 deadline;
     (void)rd16(rd32(VIEW_A + VIEW_ViewPort) + VP_DyOffset);   /* read into a local, never used */
     showroom_display_init();
-    s16 fireReleased = joy_fire() == 0;
-    s16 stickReleased = joy_dir() == 0;
+    /* Only physical controls can be held over from the title. Leave new mouse
+     * gestures queued for the first poll after the car appears. */
+    s16 fireReleased = read_fire() == 0;
+    s16 stickReleased = read_joy() == 0;
 show:
     show_car(idx, D32(D_g_backView), dir);
 reset_timeout:

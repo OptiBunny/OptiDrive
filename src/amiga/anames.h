@@ -17,6 +17,9 @@
 #define ahost_fatal am_ahost_fatal
 #define ahost_init am_ahost_init
 #define ahost_joystick am_ahost_joystick
+#define ahost_menu_begin am_ahost_menu_begin
+#define ahost_mouse_fire am_ahost_mouse_fire
+#define ahost_mouse_vertical am_ahost_mouse_vertical
 #define ahost_pump am_ahost_pump
 #define ahost_remove_vbl_server am_ahost_remove_vbl_server
 #define ahost_set_audio_source am_ahost_set_audio_source
@@ -137,6 +140,7 @@
 #define intro_testdrive_logo am_intro_testdrive_logo
 #define joy_dir am_joy_dir
 #define joy_fire am_joy_fire
+#define joy_fire_at am_joy_fire_at
 #define key_available am_key_available
 #define key_to_ascii am_key_to_ascii
 #define knob_sprites_hide am_knob_sprites_hide
