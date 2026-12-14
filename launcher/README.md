@@ -38,9 +38,12 @@ bindings, with its two columns, is wider (780 DIP). The window's height follows 
     * **Amiga version** (greyed out unless the version is Amiga): the Amiga features that only change the
       picture, **Amiga dashboards**, **projection**, **sky** and **cliffs** (`--amiga`).
     * **Default** puts everything on the page back.
-  * **Amiga features** becomes available after you apply the Amiga version. **All Amiga features** checks or clears
-    the seven options on this page. These are **Amiga intro**, **menu**, **music**, **traffic speed**, **cops**,
+  * **Amiga features** becomes available after you apply the Amiga version. **All features on this page** checks
+    all seven if any are off. Click it again to clear them. The seven are **Amiga intro**, **menu**, **music**, **traffic speed**, **cops**,
     **wide roads** and **road signs**. **Amiga menu** selects the showroom, gas station and replay menu together.
+    **Amiga wide roads** adds a passing lane in your direction on parts of the first two stages.
+    **Amiga traffic speed** gives each car type its own starting speed. After the first sign the RX-7 runs
+    faster than the limit in your direction. The truck slows down on wide sections.
     The other four options are under **Graphics**. Point at an option for a description.
   * **Key bindings:** the driving and game keys, in two groups. Click a key and press the new one ("Press new
     key"; Shift, Ctrl or Alt can be held with it, Esc cancels, **No key** leaves the action without one). Keys are

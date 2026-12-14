@@ -116,7 +116,7 @@ Alt+Enter toggles fullscreen. The window keeps the 4:3 aspect of a 200-line EGA 
 
 Open **Game settings** to choose a version, adjust graphics, enable mouse controls or change key bindings. **Apply** saves a page and **Cancel** discards your changes. See the [launcher guide](launcher/README.md) for all settings.
 
-For all 11 Amiga options, choose **Amiga** under **Version** and click **Apply**. Check **All Amiga features** under **Amiga features** for the seven options on that page. Under **Graphics**, check the four Amiga picture options for dashboards, projection, sky and cliffs. Apply each page. The command-line equivalent is `--amiga all`.
+For all 11 Amiga options, choose **Amiga** under **Version** and click **Apply**. Under **Amiga features**, check **All features on this page** to enable the seven options there. Under **Graphics**, check the four Amiga picture options for dashboards, projection, sky and cliffs. Apply each page. The command-line equivalent is `--amiga all`.
 
 ### Game rules
 

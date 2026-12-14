@@ -16,6 +16,12 @@
 
 Thanks to [pillowcloud](https://github.com/kylofon/testdrive-enhanced/pull/4) for diagnosing the archive and screen problems and showing how to select the station, match the car to its archive and clear the screen during the transition.
 
+### Amiga features
+
+- Fixed **Amiga traffic speed** for vehicles going your way. Car types now start at different speeds, the RX-7 travels faster after the first speed sign and the truck slows down on wide roads.
+- In the full launcher, **All features on this page** selects all seven options when only some are checked. Click it again to clear them. The four picture settings stay independent under **Graphics**.
+- The **Amiga wide roads** description now explains where the extra passing lane appears.
+
 ### Optional mouse controls
 
 - The full Windows package adds one-button driving, clickable dashboard controls, navigation in both menu styles and an on-screen keyboard for high scores. Enable **Mouse controls** in **Game settings → Options** or use `--mouse`. The default controls stay the same.
