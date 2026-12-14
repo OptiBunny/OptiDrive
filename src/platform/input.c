@@ -572,7 +572,7 @@ int toupper_c(int c)
 /* Optional high-score keyboard. Clicks become the same keys the DOS editor
  * already accepts so cursor movement, insert and timeout have one implementation. */
 enum { OSK_COLS = 7, OSK_ROWS = 5, OSK_CELLS = 32,
-       OSK_X0 = 20, OSK_Y0 = 60, OSK_CW = 40, OSK_CH = 24 };
+       OSK_X0 = 16, OSK_Y0 = 60, OSK_CW = 40, OSK_CH = 24 };
 
 static const char *osk_label(int i)
 {
@@ -607,6 +607,15 @@ static void osk_draw(const char *name, int hover)
         s16 w = (i == 31 ? 2 : 1) * OSK_CW;
         gfx_fill_rect(cx, cy, w, OSK_CH, i == hover ? 8 : 0);
         draw_rect_outline(cx, cy, (s16)(cx + w - 2), (s16)(cy + OSK_CH - 2), i == hover ? 15 : 7);
+        /* The DOS font has no left chevron. Draw both directions as a matching pair. */
+        if (i == 27 || i == 28) {
+            int dir = i == 27 ? -1 : 1;
+            for (int j = -4; j <= 4; j++) {
+                int dx = 2 - (j < 0 ? -j : j);
+                gfx_fill_rect((s16)(cx + 18 + dir * dx), (s16)(cy + 11 + j), 3, 1, 15);
+            }
+            continue;
+        }
         const char *label = osk_label(i);
         int px = cx + (w - (int)strlen(label) * 8) / 2;
         gfx_draw_text(label, (s16)(px & ~7), (s16)(cy + 8));
