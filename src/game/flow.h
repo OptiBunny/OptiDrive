@@ -33,6 +33,7 @@ int   intro_testdrive_logo(void);                                   /* 0x0792 */
 
 /* ---- flow_screens.c */
 int   car_select(void);                                             /* 0x098C */
+FarPtr flow_load_showroom_archive(int idx);
 void  show_car(int idx, int dir);                                   /* 0x0AB2 */
 void  showroom_drive_away(int idx);                                 /* 0x0D75 */
 void  read_line_strip(char *buf, int n, FlowText *f);               /* 0x1000 */
@@ -43,6 +44,7 @@ void  flow_amiga_start(void);                                       /* opens the
 int   flow_amiga_intro(void);                                       /* as run_intro */
 int   flow_amiga_car_select(void);                                  /* as car_select */
 int   flow_amiga_play_again(void);                                  /* as play_again_menu (no Esc) */
+int   flow_amiga_station_car(void);                                 /* matching Amiga index or -1 for DOS */
 void  flow_song_play(u16 ds_song);                                  /* snd_play_oneshot of DS:ds_song, or Amiga's */
 void  flow_song_stop(void);                                         /* snd_stop_oneshot, and the Amiga song */
 void  flow_ending_song(bool on);                                    /* Amiga music: EndSuccess at the dealership */
@@ -57,6 +59,6 @@ int   scores_show(char *names, s32 *scores, char *cars);            /* 0x16D7 */
 /* ---- flow_stage.c (run_game / run_stage are in game.h) */
 s32   stage_score(void);                                            /* 0x125D */
 void  stage_results(s32 score);                                     /* 0x1993 */
-void  results_text(s32 score);                                      /* 0x1B36 */
-void  results_add_line(const char *s);                              /* 0x1CFA */
-void  results_scroll(void);                                         /* 0x1D20 */
+void  results_text(s32 score, bool use_amiga);                      /* 0x1B36 */
+void  results_add_line(const char *s, bool use_amiga);              /* 0x1CFA */
+void  results_scroll(bool use_amiga);                               /* 0x1D20 */

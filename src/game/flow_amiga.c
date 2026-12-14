@@ -38,6 +38,18 @@ static int dos_car_of(int amiga_idx)
     return -1;
 }
 
+/* Use the showroom's mapping in reverse, including the DOS Countach abbreviation.
+ * The Amiga menu controls both screens. A DOS-only car keeps its DOS station. */
+int flow_amiga_station_car(void)
+{
+    if (!amiga.menu) return -1;
+    int selected = DSS(DS_g_selectedCar);
+    if (selected < 0 || selected >= DSS(DS_g_numCars)) return -1;
+    for (int i = 0; i < amiga_car_count(); i++)
+        if (dos_car_of(i) == selected) return i;
+    return -1;
+}
+
 /* The songs: the DOS one, or the Amiga one in its place (Amiga music). */
 void flow_song_play(u16 ds_song)
 {

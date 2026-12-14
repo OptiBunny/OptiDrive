@@ -21,6 +21,11 @@ int amiga_intro(void);
 int amiga_car_select(bool demo);
 /* "Play again / new car" (td 0x1D5C8). Returns 1 for the same car, 0 for a new one. */
 int amiga_play_again(void);
+/* Station picture, sign and scrolling Topaz text. The DOS game owns the results and input. */
+void amiga_station_begin(int car, int stage);
+void amiga_station_line(const char *s, s16 y);
+void amiga_station_scroll(s16 offset);
+void amiga_station_end(void);
 /* The car file of an Amiga car index ("cars/P911t"), empty if there is none; and the number of cars. */
 const char *amiga_car_file(int idx);
 int amiga_car_count(void);
