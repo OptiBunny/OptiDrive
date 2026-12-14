@@ -15,7 +15,7 @@
 
 void flow_amiga_start(void)
 {
-    if (!amiga_any()) return;
+    if (!amiga_any() && !amiga_rules()) return;
     char err[512];
     if (!amiga_open(err, sizeof err))
         host_fatal("The Amiga features need the Amiga disk of Test Drive.\n\n%s", err);
@@ -35,6 +35,18 @@ static int dos_car_of(int amiga_idx)
         while (k < n && base[k] && tolower((unsigned char)dos[k]) == tolower((unsigned char)base[k])) k++;
         if (n && k == n) return i;
     }
+    return -1;
+}
+
+/* Use the showroom's mapping in reverse, including the DOS Countach abbreviation.
+ * The Amiga menu controls both screens. A DOS-only car keeps its DOS station. */
+int flow_amiga_station_car(void)
+{
+    if (!amiga.menu) return -1;
+    int selected = DSS(DS_g_selectedCar);
+    if (selected < 0 || selected >= DSS(DS_g_numCars)) return -1;
+    for (int i = 0; i < amiga_car_count(); i++)
+        if (dos_car_of(i) == selected) return i;
     return -1;
 }
 

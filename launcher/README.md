@@ -10,8 +10,8 @@ The window shows only the game files:
 
 * **Game files**
   * **Folder:** the DOS game's files (default `Game` beside the launcher). Always needed.
-  * **Amiga disk** (only when **Game settings > Version** is Amiga): the `.adf`, a folder holding it, or a folder
-    with the disk's files (default `Game Amiga`).
+  * **Amiga disk** appears when the version or rules are Amiga. Choose the `.adf`, a folder holding it or a
+    folder with the disk's files (default `Game Amiga`). Amiga rules and Amiga features need this disk.
   * **Program:** `testdrive-enhanced.exe` (default: beside the launcher).
   * The line below says what was found or what is missing. **Play** stays greyed out until the files are there.
 * **Play** starts the game; the launcher stays open.
@@ -25,8 +25,9 @@ bindings, with its two columns, is wider (780 DIP). The window's height follows 
 * **Game settings:** each item is a page shown in the window in place of the main one, with **Apply** (keeps the
   changes, saves them and goes back) and **Cancel** (or Esc: goes back without changing anything). The items are
   greyed out while a page is open.
-  * **Version:** **PC** (the DOS game, enhanced) or **Amiga** (the DOS game with the Amiga features mixed in). The
-    main page then shows or hides the Amiga disk row.
+  * **Version** selects **PC** or **Amiga** and sets **Game rules** to **DOS** or **Amiga** respectively.
+    Change **Game rules** on the same page to choose scoring, qualification and high scores independently of
+    the menus and graphics. DOS keeps the existing `SCORES` file. Amiga uses `SCORES.AMG`.
   * **Options:** **Original keyboard handling** (`--bios-keys`).
   * **Graphics:**
     * **Window:** **Window size** (`--scale`) and **Start in full screen** (`--fullscreen`; Alt+Enter switches).

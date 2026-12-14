@@ -20,6 +20,7 @@
 #include "sim.h"
 
 #include "scene.h"
+#include "../abridge.h"
 #include "../aport.h"
 #include "../asymbols.h"
 #include "../platform/audio_drive.h"
@@ -843,6 +844,20 @@ void car_record_copy(void)                               /* 0x20D68: the car rec
     }
 }
 
+/* Read only the timing tables. Selecting an Amiga road would also reset the
+ * simulation and walk the road stream, neither of which a result needs. */
+s32 amiga_stage_par(s16 stage)
+{
+    if ((u16)stage >= 5) return 0;
+    return (s32)rd32(STAGE_PAR + 4u * (u32)stage);
+}
+
+s16 amiga_stage_limit(s16 stage)
+{
+    if ((u16)stage >= 5) return 0;
+    return (s16)ldiv_68k((s32)rd32(STAGE_PAR2 + 4u * (u32)stage), 12);
+}
+
 void stage_road_select(s16 stage)                        /* 0x20E70 */
 {
     SETD32(D_road_records, REC_TABLE);
@@ -853,6 +868,6 @@ void stage_road_select(s16 stage)                        /* 0x20E70 */
     SETD16(D_stage_end, (u16)(i - 0x2D));
     SETD32(D_road_stream, stream);
     u32 k = (u32)(u16)(s16)(stage * 4);
-    SETD32(D_g_parTime, rd32(STAGE_PAR + k));
+    SETD32(D_g_parTime, amiga_stage_par(stage));
     SETD32(D_g_stageConstB, rd32(STAGE_PAR2 + k));
 }

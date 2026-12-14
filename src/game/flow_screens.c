@@ -64,6 +64,19 @@ int car_select(void)
     }
 }
 
+/* The Amiga menu selects a DOS car without visiting show_car. Derive the
+ * archive from the requested car even when a previous name is present. */
+FarPtr flow_load_showroom_archive(int idx)
+{
+    char tmp[30];                                        /* DS:022C */
+    int n = snprintf(tmp, sizeof tmp, "%ssb.pes", flow_car_name(idx));
+    if (n < 0) n = 0;
+    if (n > (int)sizeof tmp - 1) n = (int)sizeof tmp - 1;
+    tmp[n] = 0;
+    memcpy(DSTR(DS_g_sbArchiveName), tmp, (size_t)n + 1);
+    return load_archive(DSTR(DS_g_sbArchiveName), 0x109A);
+}
+
 /* 0x0AB2 show_car — game_flow.md §4 (scroll arguments verified against disassembly 0x0AB2-0x0B99) */
 void show_car(int idx, int dir)
 {
@@ -86,15 +99,7 @@ void show_car(int idx, int dir)
             gfx_set_clip(scr, 0, 0x28, 0, 0x58);
         }
     }
-    {
-        char tmp[30];                                    /* sprintf(g_sbArchiveName, "%ssb.pes", name) DS:022C */
-        int n = snprintf(tmp, sizeof tmp, "%ssb.pes", flow_car_name(idx));
-        if (n < 0) n = 0;
-        if (n > (int)sizeof tmp - 1) n = (int)sizeof tmp - 1;
-        tmp[n] = 0;
-        memcpy(DSTR(DS_g_sbArchiveName), tmp, (size_t)n + 1);
-    }
-    far_wr(DGROUP, DS_g_carSBArchive, load_archive(DSTR(DS_g_sbArchiveName), 0x109A));
+    far_wr(DGROUP, DS_g_carSBArchive, flow_load_showroom_archive(idx));
     FarPtr sb = far_rd(DGROUP, DS_g_carSBArchive);
     far_wr(DGROUP, DS_g_showroomCarSpr, res_find(sb, DSTR(0x235)));      /* "car " */
     FarPtr stat = res_find(sb, DSTR(0x23A));                             /* "stat" */

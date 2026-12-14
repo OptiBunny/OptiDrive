@@ -5,6 +5,8 @@
 #include <string.h>
 
 #include "flow.h"
+#include "../amiga_opts.h"
+#include "../amiga/abridge.h"
 #include "../host.h"
 #include "../keybind.h"
 #include "sim_amiga.h"
@@ -64,7 +66,9 @@ int run_game(void)
         DSS(DS_g_stageTime) = (s16)(t / 12);                                    /* cwd; idiv */
         timer_install_menu();                             /* run_stage restored the timer */
         if (r != 1) break;
-        score = stage_score();
+        /* Amiga uses the raw 12 Hz clock. DOS stage_score reads whole seconds.
+         * The active loop applies the score once, including on the last stage. */
+        score = amiga_rules() ? amiga_stage_score(DSS(DS_g_stage), t) : stage_score();
         if (DSW(DS_demo_mode) != 0) score = 0;
         DSL(DS_g_totalScore) = DSL(DS_g_totalScore) + (u32)score;
         if (DSS(DS_g_stage) >= 4) return 0;
@@ -103,14 +107,10 @@ s32 stage_score(void)
     return (factor * 1000000) / t + bonus;                /* _aNlmul(factor, 0xF4240), _aNldiv */
 }
 
-/* 0x1993 stage_results — game_flow.md §4 (verified) */
-void stage_results(s32 score)
+static void dos_station(void)
 {
     FarPtr scr = gfx_screen_desc();
-    DSW(DS_g_scrollDelay) = 15;
-    flow_song_play(DS_g_songGas);                         /* AMIGA: or the Amiga song */
-    DSS(DS_g_lives) = (s16)(DSS(DS_g_lives) + 2);
-    FarPtr sb  = load_archive(DSTR(DS_g_sbArchiveName), 0x109A);          /* "<car>sb.pes" (cached) */
+    FarPtr sb  = flow_load_showroom_archive(DSS(DS_g_selectedCar));
     FarPtr gas = load_archive(DSTR(0x768), 2000);                         /* "gas.pes" */
     FarPtr gcar = res_find(sb, DSTR(0x770));                              /* "gcar" */
     FarPtr bg   = res_find(gas, DSTR(0x775));                             /* "gas " */
@@ -134,15 +134,34 @@ void stage_results(s32 score)
         gfx_dissolve(flow_page_sprite(), (u8)i);
         host_present_now();
     }
-    results_text(score);
+}
+
+/* 0x1993 stage_results — both presentations share one result, bonus and continue key. */
+void stage_results(s32 score)
+{
+    FarPtr scr = gfx_screen_desc();
+    int car = flow_amiga_station_car();
+    DSW(DS_g_scrollDelay) = 15;
+    flow_song_play(DS_g_songGas);
+    DSS(DS_g_lives) = (s16)(DSS(DS_g_lives) + 2);
+    if (car >= 0)
+        amiga_station_begin(car, DSS(DS_g_stage));
+    else
+        dos_station();
+    results_text(score, car >= 0);
     getkey_wait();
     gfx_set_clip(scr, 0, 0x28, 0, 200);
     gfx_clear_screen(0);
+    if (car >= 0) {
+        /* Restore a blank DOS frame before the next stage's loading delay. */
+        amiga_station_end();
+        host_present_now();
+    }
     flow_song_stop();
 }
 
 /* 0x1B36 results_text — game_flow.md §4 (thresholds and sprintf arguments verified 0x1B36-0x1CF9) */
-void results_text(s32 score)
+void results_text(s32 score, bool use_amiga)
 {
     char buf[80];
     u16 l1, l2;
@@ -154,7 +173,10 @@ void results_text(s32 score)
     DSW(DS_g_resultLineCount) = 0;
     u16 k = (u16)(s16)(crt_rand() % 3);                   /* cwd; idiv 3 */
     s16 avg = DSS(DS_g_avgSpeed);
-    if (avg < 50) {
+    /* Amiga compares the two truncated times, with equality qualifying.
+     * The station artwork and commentary do not decide if the drive continues. */
+    bool too_slow = amiga_rules() ? secs > amiga_stage_limit(DSS(DS_g_stage)) : avg < 50;
+    if (too_slow) {
         l1 = DSW(0x792 + k * 2); l2 = DSW(0x7B0 + k * 2);
         DSW(DS_g_tooSlow) = 1;
     } else if (avg > 105) {
@@ -167,41 +189,44 @@ void results_text(s32 score)
         l1 = DSW(0x78C + k * 2); l2 = DSW(0x7AA + k * 2);
     }
     delay_ticks(50);
-    results_add_line(DSTR(l1));
-    results_add_line(DSTR(l2));
+    results_add_line(DSTR(l1), use_amiga);
+    results_add_line(DSTR(l2), use_amiga);
     snprintf(buf, sizeof buf, "Your average speed was %d and it took", (int)avg);           /* DS:07C4 */
-    results_add_line(buf);
+    results_add_line(buf, use_amiga);
     if (secs >= 120)
         snprintf(buf, sizeof buf, "you %2d minutes and %02d seconds.", secs / 60, secs % 60); /* DS:07EA */
     else if (secs >= 60)
         snprintf(buf, sizeof buf, "you %2d minute and %02d seconds.", secs / 60, secs % 60);  /* DS:080C */
     else
         snprintf(buf, sizeof buf, "you %2d seconds.", (int)secs);                             /* DS:082D */
-    results_add_line(buf);
+    results_add_line(buf, use_amiga);
     snprintf(buf, sizeof buf, "That kind of time is worth");                                  /* DS:083E */
-    results_add_line(buf);
+    results_add_line(buf, use_amiga);
     snprintf(buf, sizeof buf, "%ld points.", (long)score);                                    /* DS:0859 */
-    results_add_line(buf);
+    results_add_line(buf, use_amiga);
     if (DSW(DS_g_tooSlow) == 0) {
         u16 tip = (u16)(s16)(crt_rand() % 3);
-        results_add_line(DSTR(DSW(0x7B6 + tip * 2)));
+        results_add_line(DSTR(DSW(0x7B6 + tip * 2)), use_amiga);
     }
-    results_add_line(DSTR(0x865));                        /* "Press key or joystick button to continue" */
-    results_scroll();
+    results_add_line(DSTR(0x865), use_amiga);             /* "Press key or joystick button to continue" */
+    results_scroll(use_amiga);
 }
 
 /* 0x1CFA results_add_line — game_flow.md §4 (verified) */
-void results_add_line(const char *s)
+void results_add_line(const char *s, bool use_amiga)
 {
     if (*s != 0) {
-        gfx_draw_text(s, 0, DSS(DS_g_resultTextY));
+        if (use_amiga)
+            amiga_station_line(s, DSS(DS_g_resultTextY));
+        else
+            gfx_draw_text(s, 0, DSS(DS_g_resultTextY));
         DSW(DS_g_resultTextY) = (u16)(DSW(DS_g_resultTextY) + 8);
         DSW(DS_g_resultLineCount)++;
     }
 }
 
 /* 0x1D20 results_scroll — game_flow.md §4 (verified) */
-void results_scroll(void)
+void results_scroll(bool use_amiga)
 {
     s16 y = 199;
     gfx_select_target(gfx_screen_desc());
@@ -209,7 +234,10 @@ void results_scroll(void)
     for (s16 line = 0; line < DSS(DS_g_resultLineCount); line++) {
         for (s16 j = 0; j < 8; j++) {
             set_deadline(DSW(DS_g_scrollDelay));
-            blit_copy_clip_hot(flow_page_sprite(), 0, y);    /* page top at y */
+            if (use_amiga)
+                amiga_station_scroll((s16)(200 - y));
+            else
+                blit_copy_clip_hot(flow_page_sprite(), 0, y);    /* page top at y */
             if (menu_key() != -1) DSW(DS_g_scrollDelay) = 1; /* any key speeds up, sticky */
             y--;
         }

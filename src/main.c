@@ -3,6 +3,7 @@
  * usage: testdrive-enhanced [--game-dir DIR] [--scale N] [--fullscreen] [--res-scale N] [--frame-rate FPS]
  *                           [--sprite-detail max|auto] [--bios-keys] [--keys NAME=CODE,...]
  *                           [--amiga LIST] [--amiga-disk PATH] [--check]
+ *                           [--rules dos|amiga]
  *   --res-scale  output resolution as a multiple of 320x200 (default 4, 1..8)
  *   --frame-rate drawing rate while driving (default 60; 0 = as fast as possible)
  *   --sprite-detail max (default): the most detailed sprite of every car and object at every distance;
@@ -11,8 +12,9 @@
  *   --keys      key bindings while driving, "name=code,..." for the actions not on their default keys (the
  *               launcher's Game settings > Key bindings; keybind.c)
  *   --amiga     Amiga features, "all" or a list (amiga_opts.h)
+ *   --rules     choose scoring, qualification and score table together (default follows --amiga)
  *   --amiga-disk the Amiga disk image (.adf), a folder holding it, or a folder with its files (default
- *               "Game Amiga"); needed by --amiga
+ *               "Game Amiga"); needed by --amiga or --rules amiga
  *   --game-dir  folder with the original game files (default: "Game" next to the working directory)
  *   --scale     initial window scale (default 3)
  *   --fullscreen start in full screen (Alt+Enter switches)
@@ -40,7 +42,7 @@ static int usage(const char *prog)
             "usage: %s [--game-dir DIR] [--scale N] [--fullscreen] [--res-scale N] [--frame-rate FPS]\n"
             "          [--sprite-detail max|auto] [--bios-keys] [--keys NAME=CODE,...]\n"
             "          [--amiga all|intro,menu,dashboards,music,projection,sky,cliffs,traffic,cops,wide-roads,signs]\n"
-            "          [--amiga-disk PATH] [--check]\n", prog);
+            "          [--amiga-disk PATH] [--rules dos|amiga] [--check]\n", prog);
     return 2;
 }
 
@@ -70,6 +72,10 @@ int main(int argc, char **argv)
             i++;
         }
         else if (!strcmp(a, "--amiga-disk") && v) { amiga_disk = v; i++; }
+        else if (!strcmp(a, "--rules") && v) {
+            if (!amiga_parse_rules(v)) return usage(argv[0]);
+            i++;
+        }
         else return usage(argv[0]);
     }
 

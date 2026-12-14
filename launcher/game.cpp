@@ -12,7 +12,7 @@
 
 const AmigaFeature AMIGA_FEATURES[] = {
     {"intro", "AmigaIntro", "Amiga &intro", "The Amiga title sequence instead of the DOS one.", false},
-    {"menu", "AmigaMenu", "Amiga &menu", "The Amiga car selection, showroom and play-again menu.", false},
+    {"menu", "AmigaMenu", "Amiga &menu", "The Amiga car selection, showroom, gas station and play-again menu.", false},
     {"dashboards", "AmigaDashboards", "Amiga das&hboards",
      "The Amiga cockpits: each car's dashboard, gauges, steering wheel and gear knob, with the roof, the window "
      "post, the hood and the mirror; the road fills the screen above them.", true},
@@ -104,7 +104,9 @@ bool LaunchGame(const GameOptions& o, wxString& error) {
     if (o.fullscreen) args.push_back("--fullscreen");
     if (o.biosKeys) args.push_back("--bios-keys");
     if (!o.keys.empty()) args.insert(args.end(), {"--keys", o.keys});
-    if (!o.amiga.empty()) args.insert(args.end(), {"--amiga", o.amiga, "--amiga-disk", o.amigaDisk});
+    if (!o.amiga.empty()) args.insert(args.end(), {"--amiga", o.amiga});
+    if (!o.amigaDisk.empty()) args.insert(args.end(), {"--amiga-disk", o.amigaDisk});
+    if (!o.rules.empty()) args.insert(args.end(), {"--rules", o.rules});
 
     std::vector<std::wstring> wide;
     for (const wxString& a : args) wide.push_back(a.ToStdWstring());

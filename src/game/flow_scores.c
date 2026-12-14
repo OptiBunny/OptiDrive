@@ -3,10 +3,17 @@
 #include <string.h>
 
 #include "flow.h"
+#include "../amiga_opts.h"
 #include "../platform/gfx.h"
 #include "../platform/input.h"
 #include "../platform/res.h"
 #include "../platform/timer.h"
+
+/* Earlier versions always scored by DOS rules. Keep their table in place. */
+static const char *score_file(void)
+{
+    return amiga_rules() ? "SCORES.AMG" : "SCORES";
+}
 
 /* 0x12DB high_scores — game_flow.md §4 (verified) */
 int high_scores(s32 new_score)
@@ -19,8 +26,8 @@ int high_scores(s32 new_score)
     memset(scores, 0, sizeof scores);
 
     scores_load(names, scores, cars);
-    if (new_score > scores[7]) {                         /* signed 32-bit, strictly greater */
-        scores_enter_name(new_score, DSS(DS_g_selectedCar), names, scores, cars);
+    if (new_score > scores[7] &&
+        scores_enter_name(new_score, DSS(DS_g_selectedCar), names, scores, cars)) {
         scores_save(names, scores, cars);
     }
     int r = scores_show(names, scores, cars);
@@ -38,7 +45,7 @@ void scores_load(char *names, s32 *scores, char *cars)
     memset(line1, 0, sizeof line1);
     memset(line2, 0, sizeof line2);
 
-    if (!flow_text_open(&f, DSTR(0x2BE))) {              /* "SCORES", "r" */
+    if (!flow_text_open(&f, score_file())) {
         /* PORT: the original calls fatal("SCORE file open error"); the port starts from the padded
          * default table below (the file is created by scores_save when a score qualifies). */
     } else {
@@ -65,7 +72,7 @@ void scores_load(char *names, s32 *scores, char *cars)
 }
 
 /* 0x1482 scores_enter_name — game_flow.md §4 (verified against disassembly 0x1482-0x162D) */
-void scores_enter_name(s32 score, int car, char *names, s32 *scores, char *cars)
+bool scores_enter_name(s32 score, int car, char *names, s32 *scores, char *cars)
 {
     char name[20];
     memset(name, 0, sizeof name);
@@ -94,12 +101,13 @@ void scores_enter_name(s32 score, int car, char *names, s32 *scores, char *cars)
         scores[i] = score;
     }
     flow_song_stop();
+    return name[0] != 0;
 }
 
 /* 0x162E scores_save — game_flow.md §4 (verified) */
 void scores_save(char *names, s32 *scores, char *cars)
 {
-    FILE *f = flow_fopen_game(DSTR(0x33F), true, "wb");    /* "SCORES", "w" */
+    FILE *f = flow_fopen_game(score_file(), true, "wb");
     if (!f) fatal("%s", DSTR(0x362));                     /* "SCORE file save error" */
     for (int i = 0; i < 8; i++) {
         char line[80];
@@ -122,7 +130,8 @@ int scores_show(char *names, s32 *scores, char *cars)
     char buf[80];
     gfx_clear_screen(0);
     gfx_set_text_colours(0x0C, 0);
-    draw_text_centered(DSTR(0x378), 0);                   /* "TEST DRIVE'S BEST" */
+    snprintf(buf, sizeof buf, "%.18s - %s", DSTR(0x378), amiga_rules() ? "AMIGA" : "DOS");
+    draw_text_centered(buf, 0);
     gfx_set_text_colours(0x0F, 0);
     FarPtr sl = load_archive(DSTR(0x38A), 2000);          /* "slogo.pes" */
     int i;

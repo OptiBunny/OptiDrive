@@ -172,7 +172,14 @@ decide:
     }
     DSL(DS_g_totalScore) = 0;
     r = run_game();
-    if (r == 1 || r == -1) goto intro;
+    if (r == 1 || r == -1) {
+        if (amiga.intro) {
+            /* The Amiga title restores the DOS frame before the replay menu. */
+            gfx_clear_screen(0);
+            host_present_now();
+        }
+        goto intro;
+    }
     if (r == 0) goto scores;
 dos:
     /* PORT: copy_protection_check() here (non-zero would quit) dropped. */

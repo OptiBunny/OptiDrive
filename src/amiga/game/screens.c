@@ -12,9 +12,12 @@
 #include "game.h"
 
 #include "scene.h"
+#include "../../host.h"
+#include "../abridge.h"
 #include "../agfx.h"
 #include "../ahost.h"
 #include "../asymbols.h"
+#include "../font8.h"
 #include "../platform/audio.h"
 #include "../platform/blit.h"
 #include "../platform/platform.h"
@@ -219,18 +222,13 @@ static void results_text(s32 avgSpeed, s16 secs, s32 score, s16 limit)
 
 /* ================================================================ the gas station (0x147E4) */
 
-void stage_results(s16 car, s32 avgSpeed, s16 secs, s32 score, s16 limit)
+static void station_picture(int car, int stage, APTR back)
 {
     char path[50], name[40];                            /* the original's char path[50] (a local of 0x147E4) */
 
-    song_play_testgas();                                /* 0x12E8A, keeps playing into the next stage's load */
-    SETD16(D_g_lives, (u16)(D16(D_g_lives) + 2));
-    SETD16(D_g_quitSeen, 0);
-
     amem_cstr(rd32(DADDR(D_g_carNames) + 4u * (u32)(u16)car), name, sizeof name);
     snprintf(path, sizeof path, "%sgas", name);         /* '%sgas' 0x14970: Cars/<car>Gas */
-    load_file(path);
-    APTR back = D32(D_g_backView);
+    if (!load_file(path)) ahost_fatal("Cannot load %s", path);
     ilbm_to_view(D32(D_g_loadedBuf), back);
     free_mem(D32(D_g_loadedBuf));
 
@@ -241,11 +239,57 @@ void stage_results(s16 car, s32 avgSpeed, s16 secs, s32 score, s16 limit)
     wr32(rd32(back + VIEW_ViewPort) + VP_UCopIns, ucl);
     remake_view(back);                                  /* 0x24D68 */
 
-    load_file_chip("pics/gas.shp");                     /* the four signs: 'don ', 'john', 'kevn', 'tony' */
-    APTR sign = find_shape(D32(D_g_loadedBuf), rd32(DADDR(D_GAS_SIGN_NAMES) + 4u * (u32)D16(D_g_stage)));
+    if (!load_file_chip("pics/gas.shp")) ahost_fatal("Cannot load pics/gas.shp");
+    APTR sign = find_shape(D32(D_g_loadedBuf), rd32(DADDR(D_GAS_SIGN_NAMES) + 4u * (u32)stage));
+    if (!sign) ahost_fatal("Missing stage %d sign in pics/gas.shp", stage + 1);
     draw_shape_on_view(sign, back);                     /* 0x14984, at the shape's own position */
     free_mem(D32(D_g_loadedBuf));
     show_view(back);                                    /* 0x1C62E: the flip onto the gas picture */
+}
+
+/* Enhanced uses the Amiga picture without starting a second drive. The two
+ * views already exist even if no title or showroom has been displayed. */
+void amiga_station_begin(int car, int stage)
+{
+    station_picture(car, stage, DADDR(D_g_viewB));
+    gfx_WaitTOF();
+    view_clear(D32(D_g_backView));
+    APTR rp = D32(D_g_backRastPort);
+    gfx_SetAPen(rp, 1);
+    gfx_SetBPen(rp, 0);
+    gfx_SetDrMd(rp, 1);
+    amiga_screens_begin();
+    host_set_key_hook(NULL);                            /* menu_key and getkey_wait still handle input */
+}
+
+/* The back view holds the report with a blank two-line lead-in. Only the
+ * bottom 16 rows of the station are replaced as the DOS timer scrolls it. */
+void amiga_station_line(const char *s, s16 y)
+{
+    APTR rp = D32(D_g_backRastPort);
+    gfx_Move(rp, 0, (s16)(16 + y + FONT8_BASELINE));
+    gfx_Text(rp, s, (u16)strlen(s));
+}
+
+void amiga_station_scroll(s16 offset)
+{
+    gfx_BltBitMap(view_bitmap(D32(D_g_backView)), 0, offset,
+                  view_bitmap(D32(D_g_frontView)), 0, 184, 320, 16, 0xCC, 0xFF);
+}
+
+void amiga_station_end(void)
+{
+    fade_out_palette(1, DADDR(D_cmp2_palette), (s16)D16(D_cmp2_line));
+    remake_view(D32(D_g_frontView));
+    amiga_screens_end();
+}
+
+void stage_results(s16 car, s32 avgSpeed, s16 secs, s32 score, s16 limit)
+{
+    song_play_testgas();                                /* 0x12E8A, keeps playing into the next stage's load */
+    SETD16(D_g_lives, (u16)(D16(D_g_lives) + 2));
+    SETD16(D_g_quitSeen, 0);
+    station_picture(car, D16(D_g_stage), D32(D_g_backView));
 
     results_text(avgSpeed, secs, score, limit);
 
