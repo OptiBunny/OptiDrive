@@ -18,6 +18,7 @@ void sim_gate_shift_vbl(u16 node);       /* 0x118B2's gate branch: gate_select +
                                           * platform.h's vbl_gate_select for the drive. */
 void car_record_copy(void);              /* 0x20D68 */
 void stage_road_select(s16 stage);       /* 0x20E70 */
+s32 amiga_stage_par(s16 stage);          /* par in drive frames without changing road state */
 void lateral_physics(void);              /* 0x2484C */
 void steering(void);                     /* 0x24924 */
 void grip_check(void);                   /* 0x24A04 */

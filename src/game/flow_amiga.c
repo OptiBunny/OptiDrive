@@ -15,7 +15,7 @@
 
 void flow_amiga_start(void)
 {
-    if (!amiga_any()) return;
+    if (!amiga_any() && !amiga_rules()) return;
     char err[512];
     if (!amiga_open(err, sizeof err))
         host_fatal("The Amiga features need the Amiga disk of Test Drive.\n\n%s", err);

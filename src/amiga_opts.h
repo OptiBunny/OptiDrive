@@ -6,7 +6,7 @@
 
 typedef struct {
     bool intro;        /* the title sequence */
-    bool menu;         /* car selection, showroom and the play-again menu */
+    bool menu;         /* car selection, showroom, gas station and the play-again menu */
     bool dashboards;   /* the cockpits: dashboard, gauges, wheel, gear knob, roof, post, hood, mirror */
     bool music;        /* the songs, played on the emulated Paula */
     bool projection;   /* the road's shape: the Amiga's walk of the road records */
@@ -26,3 +26,8 @@ extern const char *amiga_disk;     /* --amiga-disk; default "Game Amiga" */
 bool amiga_parse(const char *list);
 /* True if any feature needs the Amiga disk. */
 bool amiga_any(void);
+
+/* One ruleset controls stage points, qualification and high-score storage.
+ * The default follows --amiga regardless of which menu draws the station. */
+bool amiga_parse_rules(const char *value);
+bool amiga_rules(void);

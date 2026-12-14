@@ -2,7 +2,9 @@
 
 ## OptiDrive changes in development
 
-- The Amiga menu option selects the Amiga gas station along with the showroom and replay menu. The DOS menu keeps the DOS station. Both use the same scoring, two-life bonus and 50 mph cutoff.
+- Choose **DOS** or **Amiga** under **Game settings → Version → Game rules** or pass `--rules dos` or `--rules amiga`. DOS uses the original scoring and 50 mph minimum. Amiga uses the Amiga scoring formula and stage time limits. Both use the Enhanced clock and two-life bonus.
+- DOS keeps high scores in `SCORES`. Amiga starts with a separate table in `SCORES.AMG`. Cancelling name entry leaves both files untouched.
+- The Amiga menu option selects the Amiga gas station along with the showroom and replay menu. The DOS menu keeps the DOS station.
 - The DOS station looks up the current car at every stop to avoid a missing or stale archive name. Returning to the Amiga title clears the previous driving frame.
 
 Thanks to [pillowcloud](https://github.com/kylofon/testdrive-enhanced/pull/4) for diagnosing the archive and screen problems and showing how to select the station and match the car.

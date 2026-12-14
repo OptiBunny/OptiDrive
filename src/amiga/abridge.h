@@ -21,7 +21,11 @@ int amiga_intro(void);
 int amiga_car_select(bool demo);
 /* "Play again / new car" (td 0x1D5C8). Returns 1 for the same car, 0 for a new one. */
 int amiga_play_again(void);
-/* Station picture, sign and scrolling Topaz text. The DOS game owns the results and input. */
+/* Use the loaded Amiga tables for stages 0..4. Scores use drive frames at 12 Hz.
+ * The first four stages have a station and a time limit in whole seconds. */
+s32 amiga_stage_score(s16 stage, s32 frames);
+s16 amiga_stage_limit(s16 stage);
+/* Station picture, sign and scrolling Topaz text. The active drive owns progression and input. */
 void amiga_station_begin(int car, int stage);
 void amiga_station_line(const char *s, s16 y);
 void amiga_station_scroll(s16 offset);

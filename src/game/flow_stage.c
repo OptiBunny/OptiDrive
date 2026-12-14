@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "flow.h"
+#include "../amiga_opts.h"
 #include "../amiga/abridge.h"
 #include "../host.h"
 #include "../keybind.h"
@@ -65,7 +66,9 @@ int run_game(void)
         DSS(DS_g_stageTime) = (s16)(t / 12);                                    /* cwd; idiv */
         timer_install_menu();                             /* run_stage restored the timer */
         if (r != 1) break;
-        score = stage_score();
+        /* Amiga uses the raw 12 Hz clock. DOS stage_score reads whole seconds.
+         * The active loop applies the score once, including on the last stage. */
+        score = amiga_rules() ? amiga_stage_score(DSS(DS_g_stage), t) : stage_score();
         if (DSW(DS_demo_mode) != 0) score = 0;
         DSL(DS_g_totalScore) = DSL(DS_g_totalScore) + (u32)score;
         if (DSS(DS_g_stage) >= 4) return 0;
@@ -170,7 +173,10 @@ void results_text(s32 score, bool use_amiga)
     DSW(DS_g_resultLineCount) = 0;
     u16 k = (u16)(s16)(crt_rand() % 3);                   /* cwd; idiv 3 */
     s16 avg = DSS(DS_g_avgSpeed);
-    if (avg < 50) {
+    /* Amiga compares the two truncated times, with equality qualifying.
+     * The station artwork and commentary do not decide if the drive continues. */
+    bool too_slow = amiga_rules() ? secs > amiga_stage_limit(DSS(DS_g_stage)) : avg < 50;
+    if (too_slow) {
         l1 = DSW(0x792 + k * 2); l2 = DSW(0x7B0 + k * 2);
         DSW(DS_g_tooSlow) = 1;
     } else if (avg > 105) {

@@ -19,6 +19,7 @@
 
 #include "scene.h"
 #include "sim.h"
+#include "../abridge.h"
 #include "../agfx.h"
 #include "../ahost.h"
 #include "../aport.h"
@@ -110,6 +111,16 @@ static s32 stage_score(s32 frames, s32 par, s16 factor)
     s32 s = ldiv_68k((s32)((u32)(s32)factor * 0xF4240u), d);
     if (bonus != 0) s += (s32)((u32)bonus * 0x64u);
     return s;
+}
+
+/* The stage factor is set by stage_road_select in a native Amiga drive.
+ * Share its scoring routine without running a second game or awarding lives twice. */
+s32 amiga_stage_score(s16 stage, s32 frames)
+{
+    if ((u16)stage >= 5 || frames < 0) return 0;
+    s32 par = amiga_stage_par(stage);
+    if (par < 0 || par > 0x7fff) return 0;
+    return stage_score(frames, par, (s16)(stage + 4));
 }
 
 /* ================================================================ stage_load 0x24ACA / stage_unload 0x24CE4 */

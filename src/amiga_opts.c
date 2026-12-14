@@ -7,6 +7,20 @@
 
 AmigaOpts amiga;
 const char *amiga_disk = "Game Amiga";
+static enum { RULE_VERSION, RULE_DOS, RULE_AMIGA } rules = RULE_VERSION;
+
+bool amiga_parse_rules(const char *value)
+{
+    if (!strcmp(value, "dos")) rules = RULE_DOS;
+    else if (!strcmp(value, "amiga")) rules = RULE_AMIGA;
+    else return false;
+    return true;
+}
+
+bool amiga_rules(void)
+{
+    return rules == RULE_VERSION ? amiga_any() : rules == RULE_AMIGA;
+}
 
 static const struct { const char *name; size_t off; } NAMES[] = {
     { "intro",      offsetof(AmigaOpts, intro) },
