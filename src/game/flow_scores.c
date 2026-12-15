@@ -66,18 +66,28 @@ bool scores_load(char *names, s32 *scores, char *cars)
             fprintf(stderr, "Cannot read %s. High scores will not be saved.\n", score_file());
         }
     } else {
-        do {
-            if (!flow_text_gets(line1, 0x3C, &f) || !flow_text_gets(line2, 0x3C, &f)) break;
+        for (size_t slot = 0; n < 8; slot++) {
+            if (!flow_text_gets(line1, 0x3C, &f)) break;
+            size_t checksum_pos = f.pos;
+            if (!flow_text_gets(line2, 0x3C, &f)) break;
             size_t len = strlen(line1);
             s32 crc, score;
-            /* Each record needs its own checksum. The seed counts valid rows only. */
-            if (len <= 40 || line1[len - 1] != '\n' || !score_number(line2, 16, &crc) ||
-                crc != crc8_b8((const u8 *)line1, (int)len, (u8)n) ||
+            if (!score_number(line2, 16, &crc)) {
+                /* If a checksum line is missing, keep the next full row for the next pass. */
+                if (strlen(line2) > 40) f.pos = checksum_pos;
+                continue;
+            }
+            if (len <= 40 || line1[len - 1] != '\n' ||
                 !score_number(line1 + 40, 10, &score)) continue;
+            /* DOS counts accepted rows. After a damaged record, intact later rows
+             * can still carry the seed of their original slot in the saved table. */
+            if (crc != crc8_b8((const u8 *)line1, (int)len, (u8)n) &&
+                (slot == (size_t)n || slot >= 8 ||
+                 crc != crc8_b8((const u8 *)line1, (int)len, (u8)slot))) continue;
             memcpy(names + n * 20, line1, 20);
             memcpy(cars + n * 20, line1 + 20, 20);
             scores[n++] = score;
-        } while (n < 8);
+        }
         flow_text_close(&f);
     }
     for (; n < 8; n++) {
