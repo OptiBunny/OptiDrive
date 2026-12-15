@@ -38,6 +38,14 @@ const int AMIGA_FEATURE_COUNT = static_cast<int>(sizeof AMIGA_FEATURES / sizeof 
 
 namespace {
 
+// The game starts in the program's directory. Resolve relative paths here and omit
+// optional trailing separators so a Windows backslash cannot escape a closing quote.
+wxString GamePath(const wxString& path) {
+    wxFileName name(path);
+    name.Normalize(wxPATH_NORM_ABSOLUTE);
+    return name.IsDir() ? name.GetPath() : name.GetFullPath();
+}
+
 // A file of `dir` whose name matches `name` as written, in upper or in lower case (case matters outside
 // Windows); empty if there is none.
 wxString FindFile(const wxString& dir, const wxString& name) {
@@ -95,7 +103,7 @@ bool LaunchGame(const GameOptions& o, wxString& error) {
         return false;
     }
     std::vector<wxString> args{o.program,
-                               "--game-dir", o.gameDir,
+                               "--game-dir", GamePath(o.gameDir),
                                "--scale", wxString::Format("%d", o.scale),
                                "--res-scale", wxString::Format("%d", o.resScale),
                                "--sprite-detail", o.spriteMax ? "max" : "auto",
@@ -105,7 +113,7 @@ bool LaunchGame(const GameOptions& o, wxString& error) {
     if (o.mouse) args.push_back("--mouse");
     if (!o.keys.empty()) args.insert(args.end(), {"--keys", o.keys});
     if (!o.amiga.empty()) args.insert(args.end(), {"--amiga", o.amiga});
-    if (!o.amigaDisk.empty()) args.insert(args.end(), {"--amiga-disk", o.amigaDisk});
+    if (!o.amigaDisk.empty()) args.insert(args.end(), {"--amiga-disk", GamePath(o.amigaDisk)});
     if (!o.rules.empty()) args.insert(args.end(), {"--rules", o.rules});
 
     std::vector<std::wstring> wide;
