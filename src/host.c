@@ -711,6 +711,39 @@ FILE *host_fopen(const char *path, const char *mode)
 #endif
 }
 
+bool host_save_game_file(const char *name, const void *data, size_t size)
+{
+    char *path = host_game_path(name, true);
+    if (!path) return false;
+    /* Directory write access alone must not override a read-only score file. */
+    if (SDL_GetPathInfo(path, NULL)) {
+        FILE *old = host_fopen(path, "r+b");
+        if (!old || fclose(old) != 0) {
+            SDL_free(path);
+            return false;
+        }
+    }
+
+    bool ok = false;
+    for (int i = 0; i < 10; i++) {
+        char *tmp = NULL;
+        if (SDL_asprintf(&tmp, "%s.tmp.%d", path, i) < 0) break;
+        FILE *f = host_fopen(tmp, "wbx");    /* never overwrite another writer's temporary file */
+        if (!f) {
+            SDL_free(tmp);
+            continue;
+        }
+        ok = fwrite(data, 1, size, f) == size && !ferror(f);
+        if (fclose(f) != 0) ok = false;
+        if (ok) ok = SDL_RenamePath(tmp, path);
+        if (!ok) SDL_RemovePath(tmp);
+        SDL_free(tmp);
+        break;
+    }
+    SDL_free(path);
+    return ok;
+}
+
 _Noreturn void host_fatal(const char *fmt, ...)
 {
     char msg[512];

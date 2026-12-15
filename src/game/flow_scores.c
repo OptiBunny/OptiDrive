@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "flow.h"
+#include "../host.h"
 #include "../amiga_opts.h"
 #include "../platform/gfx.h"
 #include "../platform/input.h"
@@ -107,21 +108,21 @@ bool scores_enter_name(s32 score, int car, char *names, s32 *scores, char *cars)
 /* 0x162E scores_save — game_flow.md §4 (verified) */
 void scores_save(char *names, s32 *scores, char *cars)
 {
-    FILE *f = flow_fopen_game(score_file(), true, "wb");
-    if (!f) fatal("%s", DSTR(0x362));                     /* "SCORE file save error" */
+    /* Two fixed fields, a signed 32-bit score, the checksum and two CRLFs fit in 64 bytes. */
+    char data[8 * 64];
+    size_t used = 0;
     for (int i = 0; i < 8; i++) {
-        char line[80];
-        int len = snprintf(line, sizeof line, "%-20.20s%-20.20s%ld\n",
+        char *line = data + used;
+        int len = snprintf(line, sizeof data - used, "%-20.20s%-20.20s%ld\n",
                            names + i * 20, cars + i * 20, (long)scores[i]);
-        if (len < 0) len = 0;
-        if (len > (int)sizeof line - 1) len = (int)sizeof line - 1;
+        if (len <= 0 || (size_t)len >= sizeof data - used) fatal("%s", DSTR(0x362));
         u8 c = crc8_b8((const u8 *)line, len, (u8)i);     /* CRC over the line with '\n' only */
-        /* PORT: text-mode fprintf writes "\n" as CR LF; written explicitly in binary mode. */
-        if (len > 0 && line[len - 1] == '\n') line[len - 1] = 0;
-        fprintf(f, "%s\r\n", line);
-        fprintf(f, "%x\r\n", (unsigned)c);
+        used += (size_t)len - 1;
+        len = snprintf(data + used, sizeof data - used, "\r\n%x\r\n", (unsigned)c);
+        if (len <= 0 || (size_t)len >= sizeof data - used) fatal("%s", DSTR(0x362));
+        used += (size_t)len;
     }
-    fclose(f);
+    if (!host_save_game_file(score_file(), data, used)) fatal("%s", DSTR(0x362));
 }
 
 /* 0x16D7 scores_show — game_flow.md §4 (verified against disassembly 0x16D7-0x186D) */

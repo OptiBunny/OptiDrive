@@ -92,6 +92,8 @@ void host_speaker(u16 divisor, bool on);
 char *host_game_path(const char *name, bool create);
 void  host_free(void *p);        /* frees memory returned by host functions (host_game_path) */
 FILE *host_fopen(const char *path, const char *mode);    /* SDL paths are UTF-8 */
+/* Replace a file only after writing and closing its complete replacement. */
+bool host_save_game_file(const char *name, const void *data, size_t size);
 
 /* ---- Errors: shows a message box, shuts down and exits with code 3 (like the original abort). */
 _Noreturn void host_fatal(const char *fmt, ...);
