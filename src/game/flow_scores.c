@@ -49,6 +49,22 @@ static bool score_number(const char *text, int base, s32 *value)
     return true;
 }
 
+/* Read exactly one physical line, including the LF used by the checksum.
+ * A malformed line still occupies its place. Never parse its tail as a new record. */
+static bool score_line(FlowText *f, char *line, size_t capacity)
+{
+    if (f->pos >= f->len) return false;
+    const unsigned char *start = f->data + f->pos;
+    size_t remaining = f->len - f->pos;
+    const unsigned char *lf = memchr(start, '\n', remaining);
+    size_t size = lf ? (size_t)(lf - start) + 1 : remaining;
+    f->pos += size;
+    if (size >= capacity || memchr(start, 0, size)) size = 0;
+    memcpy(line, start, size);
+    line[size] = 0;
+    return true;
+}
+
 /* 0x1369 scores_load — game_flow.md §4 (verified against disassembly 0x1369-0x1481) */
 bool scores_load(char *names, s32 *scores, char *cars)
 {
@@ -68,15 +84,20 @@ bool scores_load(char *names, s32 *scores, char *cars)
     } else {
         size_t next_slot = 0;
         bool missing_checksum = false;
-        while (n < 8 && flow_text_gets(line1, 0x3C, &f)) {
-            /* A split checksum can leave a blank line or a stray hex digit.
-             * Only a score row with both fixed fields takes a slot. */
+        while (n < 8 && score_line(&f, line1, sizeof line1)) {
             size_t len = strlen(line1);
-            if (len <= 40 || line1[len - 1] != '\n') continue;
-            size_t slot = next_slot++;
             size_t checksum_pos = f.pos;
-            if (!flow_text_gets(line2, 0x3C, &f)) break;
+            if (!score_line(&f, line2, sizeof line2)) break;
             s32 crc, score;
+            if (len <= 40 || line1[len - 1] != '\n') {
+                /* A short row with its checksum uses a slot. A stray fragment
+                 * before a full row belongs to the preceding split checksum. */
+                if (strlen(line2) > 40) f.pos = checksum_pos;
+                else if (score_number(line2, 16, &crc)) next_slot++;
+                missing_checksum = false;
+                continue;
+            }
+            size_t slot = next_slot++;
             if (strlen(line2) > 40 && score_number(line2 + 40, 10, &score)) {
                 /* Another apparent score row. Three in a row could also be
                  * a damaged checksum that looks like data. Keep the file intact. */
@@ -95,7 +116,13 @@ bool scores_load(char *names, s32 *scores, char *cars)
              * can still carry the seed of their original slot in the saved table. */
             if (crc != crc8_b8((const u8 *)line1, (int)len, (u8)n) &&
                 (slot == (size_t)n || slot >= 8 ||
-                 crc != crc8_b8((const u8 *)line1, (int)len, (u8)slot))) continue;
+                 crc != crc8_b8((const u8 *)line1, (int)len, (u8)slot))) {
+                /* If another slot validates this record, alignment is uncertain.
+                 * Do not discard a potentially intact score on the next save. */
+                for (u8 seed = 0; seed < 8; seed++)
+                    if (crc == crc8_b8((const u8 *)line1, (int)len, seed)) can_save = false;
+                continue;
+            }
             memcpy(names + n * 20, line1, 20);
             memcpy(cars + n * 20, line1 + 20, 20);
             scores[n++] = score;
