@@ -191,5 +191,16 @@ bool kb_held(KbAction a)
     const u16 key = active ? keys[a] : actions[a].def;
     const SDL_Scancode sc = active ? scs[a] : def_scs[a];
     if (sc == SDL_SCANCODE_UNKNOWN || !SDL_GetKeyboardState(NULL)[sc]) return false;
-    return (kb_mods(SDL_GetModState()) & key & MODS) == (key & MODS);
+    const u16 need = key & MODS, mods = kb_mods(SDL_GetModState());
+    if ((mods & need) != need) return false;
+    if (!active || mods == need) return true;
+
+    /* Extra modifiers are fine unless they select a more specific binding on this key.
+     * With W for accelerate and Shift+W for brake, reporting both would cancel the brake. */
+    for (int i = 0; i < KB_COUNT; i++) {
+        if (scs[i] != sc || !ours(i)) continue;
+        const u16 other = keys[i] & MODS;
+        if (other != need && (other & need) == need && (mods & other) == other) return false;
+    }
+    return true;
 }
