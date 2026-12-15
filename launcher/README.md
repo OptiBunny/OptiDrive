@@ -2,7 +2,7 @@
 
 OptiDrive uses the launcher from Krzysztof Kania’s [Test Drive Enhanced](https://github.com/kylofon/testdrive-enhanced). The fork groups the settings into three tabs and lets you save them together.
 
-Open **`Test Drive Enhanced.exe`**. Check **About** for **OptiDrive v1.2.0-r1**. The author and source links there refer to Kania’s original project. For a first installation, start with [Windows setup](../README.md#how-to-play-on-windows).
+Open **`Test Drive Enhanced.exe`**. Check **About** for **OptiDrive v1.2.0-r1**. **Source** opens Kania’s Test Drive Enhanced repository. **OptiDrive fork** at the bottom opens this project’s repository. For a first installation, start with [Windows setup](../README.md#how-to-play-on-windows).
 
 ## Before you press Play
 

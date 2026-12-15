@@ -42,6 +42,7 @@ namespace {
 const char* const WEBSITE = "https://kkania.com";
 const char* const SOURCE = "https://github.com/kylofon/testdrive-enhanced";
 const char* const SUPPORT = "https://buymeacoffee.com/krzysztofkania";
+const char* const OPTIDRIVE_SOURCE = "https://github.com/OptiBunny/OptiDrive";
 const char* const SECTION = "Game";
 
 enum { ID_VERSION = wxID_HIGHEST + 1, ID_GRAPHICS, ID_CONTROLS, ID_ABOUT };
@@ -879,8 +880,9 @@ void LauncherFrame::About() {
         "Author: Krzysztof Kania\n"
         "Website: <a href=\"%s\">kkania.com</a>\n"
         "Source: <a href=\"%s\">github.com/kylofon/testdrive-enhanced</a>\n"
-        "Support: <a href=\"%s\">buymeacoffee.com/krzysztofkania</a>",
-        blurb, WEBSITE, SOURCE, SUPPORT);
+        "Support: <a href=\"%s\">buymeacoffee.com/krzysztofkania</a>\n"
+        "OptiDrive fork: <a href=\"%s\">github.com/OptiBunny/OptiDrive</a>",
+        blurb, WEBSITE, SOURCE, SUPPORT, OPTIDRIVE_SOURCE);
     wxIcon icon;
     icon.CopyFromBitmap(AppBitmap(FromDIP(32)));
     TASKDIALOGCONFIG dialog{};
@@ -909,6 +911,7 @@ void LauncherFrame::About() {
     AddLink(&dialog, text, "Website:", "kkania.com", WEBSITE);
     AddLink(&dialog, text, "Source:", "github.com/kylofon/testdrive-enhanced", SOURCE);
     AddLink(&dialog, text, "Support:", "buymeacoffee.com/krzysztofkania", SUPPORT);
+    AddLink(&dialog, text, "OptiDrive fork:", "github.com/OptiBunny/OptiDrive", OPTIDRIVE_SOURCE);
     body->Add(text, 1, wxTOP | wxRIGHT | wxBOTTOM, dialog.FromDIP(12));
 
     auto* all = new wxBoxSizer(wxVERTICAL);
