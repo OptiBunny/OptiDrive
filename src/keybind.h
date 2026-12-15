@@ -46,6 +46,7 @@ u16 kb_mods(SDL_Keymod mod);
  * *drop is set when the key is no action's but is the default key of an action moved elsewhere, so it must
  * not reach the game. */
 int kb_lookup(u16 key, bool *drop);
-/* Extra modifiers are allowed unless they select a more specific binding on the same key.
+/* Extra modifiers are allowed unless a more specific driving control or an exact
+ * command shortcut uses the same key.
  * Outside driving, use the default key. */
 bool kb_held(KbAction action);

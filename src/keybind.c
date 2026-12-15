@@ -199,6 +199,9 @@ bool kb_held(KbAction a)
     for (int i = 0; i < KB_COUNT; i++) {
         if (scs[i] != sc || !ours(i)) continue;
         const u16 other = keys[i] & MODS;
+        /* The six driving controls are polled with extra modifiers allowed.
+         * Commands such as Pause only dispatch on an exact keydown match. */
+        if (i > KB_SHIFT_DOWN && other != mods) continue;
         if (other != need && (other & need) == need && (mods & other) == other) return false;
     }
     return true;

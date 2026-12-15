@@ -66,18 +66,30 @@ bool scores_load(char *names, s32 *scores, char *cars)
             fprintf(stderr, "Cannot read %s. High scores will not be saved.\n", score_file());
         }
     } else {
-        for (size_t slot = 0; n < 8; slot++) {
-            if (!flow_text_gets(line1, 0x3C, &f)) break;
+        size_t next_slot = 0;
+        bool missing_checksum = false;
+        while (n < 8 && flow_text_gets(line1, 0x3C, &f)) {
+            /* A split checksum can leave a blank line or a stray hex digit.
+             * Only a score row with both fixed fields takes a slot. */
+            size_t len = strlen(line1);
+            if (len <= 40 || line1[len - 1] != '\n') continue;
+            size_t slot = next_slot++;
             size_t checksum_pos = f.pos;
             if (!flow_text_gets(line2, 0x3C, &f)) break;
-            size_t len = strlen(line1);
             s32 crc, score;
-            if (!score_number(line2, 16, &crc)) {
-                /* If a checksum line is missing, keep the next full row for the next pass. */
-                if (strlen(line2) > 40) f.pos = checksum_pos;
+            if (strlen(line2) > 40 && score_number(line2 + 40, 10, &score)) {
+                /* Another apparent score row. Three in a row could also be
+                 * a damaged checksum that looks like data. Keep the file intact. */
+                if (missing_checksum) {
+                    can_save = false;
+                    break;
+                }
+                missing_checksum = true;
+                f.pos = checksum_pos;
                 continue;
             }
-            if (len <= 40 || line1[len - 1] != '\n' ||
+            missing_checksum = false;
+            if (strlen(line2) > 40 || !score_number(line2, 16, &crc) ||
                 !score_number(line1 + 40, 10, &score)) continue;
             /* DOS counts accepted rows. After a damaged record, intact later rows
              * can still carry the seed of their original slot in the saved table. */
