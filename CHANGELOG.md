@@ -2,6 +2,14 @@
 
 ## v1.2.0-r1
 
+### Changes since RC1
+
+- Both score tables now keep the previous save if writing, closing or replacing the new file fails. Each row needs its own valid checksum. The game skips saving if it cannot read an existing table.
+- Windows accepts game folders with Unicode names. The updated launcher resolves relative paths and keeps a trailing separator from swallowing later options such as `--rules`.
+- A folder named `TD` no longer hides a valid Amiga disk image. Blank lines in `CARS.TXT` are ignored, and the final car name stays intact without a trailing newline.
+- If W accelerates and Shift+W brakes, holding Shift+W now applies only the brake. The game also checks the entire list of key bindings and Amiga options and reports invalid numeric arguments.
+- The road renderer copies complete rows when no dashboard mask or screen change requires individual pixels.
+
 ### Game rules and high scores
 
 - Choose **PC** or **Amiga** in **Game settings → Version** to select matching rules. You can override **Game rules** before clicking **Apply**, or pass `--rules dos` or `--rules amiga` on the command line.
