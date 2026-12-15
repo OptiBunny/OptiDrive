@@ -1,5 +1,6 @@
 /* game_flow: high-score table (SCORES) — port/spec/game_flow.md §4, FORMATS.md "SCORES". */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "flow.h"
@@ -36,32 +37,38 @@ int high_scores(s32 new_score)
     return r;
 }
 
+static bool score_number(const char *text, int base, s32 *value)
+{
+    char *end;
+    long long n = strtoll(text, &end, base);
+    if (end == text || n < INT32_MIN || n > INT32_MAX) return false;
+    if (end[strspn(end, " \t\r\n")] != 0) return false;
+    *value = (s32)n;
+    return true;
+}
+
 /* 0x1369 scores_load — game_flow.md §4 (verified against disassembly 0x1369-0x1481) */
 void scores_load(char *names, s32 *scores, char *cars)
 {
     char line1[80], line2[80];
-    u16 crc_read = 0xFFFF;   /* TODO(verify): uninitialised stack word in the original if the first "%x" fails */
     int n = 0;
     FlowText f;
-    memset(line1, 0, sizeof line1);
-    memset(line2, 0, sizeof line2);
 
     if (!flow_text_open(&f, score_file())) {
         /* PORT: the original calls fatal("SCORE file open error"); the port starts from the padded
          * default table below (the file is created by scores_save when a score qualifies). */
     } else {
         do {
-            if (!flow_text_gets(line1, 0x3C, &f)) break;
-            flow_text_gets(line2, 0x3C, &f);
-            unsigned v;
-            if (sscanf(line2, "%x", &v) == 1) crc_read = (u16)v;
-            u16 crc = crc8_b8((const u8 *)line1, (int)strlen(line1), (u8)n);   /* seed = valid rows so far */
-            if (crc == crc_read) {
-                long sc = scores[n];
-                sscanf(line1, "%20c%20c%ld", names + n * 20, cars + n * 20, &sc);  /* %20c: no NUL */
-                scores[n] = (s32)sc;
-                n++;
-            }
+            if (!flow_text_gets(line1, 0x3C, &f) || !flow_text_gets(line2, 0x3C, &f)) break;
+            size_t len = strlen(line1);
+            s32 crc, score;
+            /* Each record needs its own checksum. The seed counts valid rows only. */
+            if (len <= 40 || line1[len - 1] != '\n' || !score_number(line2, 16, &crc) ||
+                crc != crc8_b8((const u8 *)line1, (int)len, (u8)n) ||
+                !score_number(line1 + 40, 10, &score)) continue;
+            memcpy(names + n * 20, line1, 20);
+            memcpy(cars + n * 20, line1 + 20, 20);
+            scores[n++] = score;
         } while (n < 8);
         flow_text_close(&f);
     }
