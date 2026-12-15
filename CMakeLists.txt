@@ -4,9 +4,14 @@ project(testdrive_enhanced C)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
-option(TDE_STATIC_SDL "Link SDL3 into the game executable" OFF)
+option(TDE_STATIC_SDL "Link SDL3 into the game executable" ${WIN32})
 if(TDE_STATIC_SDL)
-    find_package(SDL3 REQUIRED CONFIG COMPONENTS SDL3-static)
+    find_package(SDL3 QUIET CONFIG COMPONENTS SDL3-static)
+    if(NOT SDL3_FOUND OR NOT TARGET SDL3::SDL3-static)
+        message(FATAL_ERROR
+            "Static SDL3 is required. Set SDL3_DIR to the directory containing SDL3Config.cmake "
+            "for a static SDK, or configure with -DTDE_STATIC_SDL=OFF to use the SDK default.")
+    endif()
     set(TDE_SDL_TARGET SDL3::SDL3-static)
 else()
     find_package(SDL3 REQUIRED CONFIG)
