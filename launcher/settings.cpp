@@ -1,23 +1,27 @@
 // settings.cpp -- settings.ini, read and written with wxFileConfig.
 #include "settings.h"
+#include "game.h"
 
 #include <wx/display.h>
 #include <wx/fileconf.h>
 #include <wx/filename.h>
-#include <wx/stdpaths.h>
+#include <wx/log.h>
 #include <wx/toplevel.h>
-#include <wx/utils.h>
 
 #include <cstdio>
 
 namespace settings {
 namespace {
 
-// Paths are written with bare backslashes, so nothing is escaped.
+// Supply the absolute file name even when started from a shortcut or another folder.
 wxFileConfig& Config() {
-    static wxFileConfig* config = new wxFileConfig(
-        wxEmptyString, wxEmptyString, Folder() + wxFILE_SEP_PATH + "settings.ini", wxEmptyString,
-        wxCONFIG_USE_LOCAL_FILE | wxCONFIG_USE_NO_ESCAPE_CHARACTERS);
+    static wxFileConfig* config = [] {
+        auto* file = new wxFileConfig(
+            wxEmptyString, wxEmptyString, wxFileName(LauncherDir(), "settings.ini").GetFullPath(), wxEmptyString,
+            wxCONFIG_USE_LOCAL_FILE | wxCONFIG_USE_NO_ESCAPE_CHARACTERS);
+        file->SetExpandEnvVars(false);  // Keep literal dollar signs in file and folder names.
+        return file;
+    }();
     return *config;
 }
 
@@ -25,16 +29,32 @@ wxString Path(const wxString& section, const wxString& key) { return "/" + secti
 
 }  // namespace
 
-wxString Folder() {
-#ifdef __WXMSW__
-    wxString dir = wxStandardPaths::Get().GetUserConfigDir() + "\\Test Drive Enhanced";
-#else
-    wxString base;
-    if (!wxGetEnv("XDG_CONFIG_HOME", &base) || base.empty()) base = wxGetHomeDir() + "/.config";
-    wxString dir = base + "/test-drive-enhanced";
-#endif
-    if (!wxFileName::DirExists(dir)) wxFileName::Mkdir(dir, wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL);
-    return dir;
+wxString ResolvePath(const wxString& path) {
+    if (path.empty()) return {};
+    if (path == ".") return LauncherDir();
+    wxFileName name(path);
+    return name.MakeAbsolute(LauncherDir()) ? name.GetFullPath() : path;
+}
+
+wxString StoredPath(const wxString& path, const wxString& defaultPath) {
+    if (path.empty()) return {};
+    const wxFileName name(ResolvePath(path));
+    if (name.SameAs(wxFileName(defaultPath))) return {};
+
+    const wxString root = LauncherDir();
+    if (name.SameAs(wxFileName(root)) || name.SameAs(wxFileName::DirName(root))) return ".";
+
+    // Keep custom files inside the portable folder with it. External paths stay absolute.
+    wxFileName relative(name);
+    if (relative.MakeRelativeTo(root) &&
+        (relative.GetDirs().empty() || relative.GetDirs()[0] != "..") && relative.GetFullName() != "..")
+        return relative.GetFullPath();
+    return name.GetFullPath();
+}
+
+bool Flush() {
+    wxLogNull quiet;  // Report one actionable warning in the launcher if the write fails.
+    return Config().Flush();
 }
 
 // "left,top"
@@ -62,7 +82,6 @@ int GetInt(const wxString& section, const wxString& key, int fallback) {
 
 void SetInt(const wxString& section, const wxString& key, int value) {
     Config().Write(Path(section, key), static_cast<long>(value));
-    Config().Flush();
 }
 
 wxString GetString(const wxString& section, const wxString& key, const wxString& fallback) {
@@ -71,7 +90,6 @@ wxString GetString(const wxString& section, const wxString& key, const wxString&
 
 void SetString(const wxString& section, const wxString& key, const wxString& value) {
     Config().Write(Path(section, key), value);
-    Config().Flush();
 }
 
 }  // namespace settings

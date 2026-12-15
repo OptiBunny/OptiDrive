@@ -1,6 +1,4 @@
-// settings.h -- settings kept between runs in settings.ini: under
-// %APPDATA%\Test Drive Enhanced on Windows, and ~/.config/test-drive-enhanced on Linux.
-// Every change is written straight away.
+// settings.h -- portable settings.ini beside the launcher executable.
 #pragma once
 
 #include <wx/string.h>
@@ -9,8 +7,12 @@ class wxTopLevelWindow;
 
 namespace settings {
 
-// The folder holding settings.ini, created if needed.
-wxString Folder();
+// Relative paths in the settings and file fields start at the launcher directory.
+wxString ResolvePath(const wxString& path);
+wxString StoredPath(const wxString& path, const wxString& defaultPath);
+
+// Commit a complete group of changes together.
+bool Flush();
 
 // Remembers where a window is.
 void SaveWindowPosition(const wxString& key, wxTopLevelWindow* window);

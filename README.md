@@ -34,11 +34,15 @@ OptiDrive\
 └── INSTALL.txt                 keep the other extracted files too
 ```
 
-**If Play is disabled**, check the message below the paths. **Folder** should contain `TDEGA.EXE`. **Program** should point to this copy of `testdrive-enhanced.exe`. OptiDrive and Test Drive Enhanced share [launcher settings](launcher/README.md#settings-and-backups), so an older installation may still be selected.
+**If Play is disabled**, check the message below the paths. **Folder** should contain `TDEGA.EXE`. **Program** should point to this copy of `testdrive-enhanced.exe`.
+
+The launcher saves [your settings](launcher/README.md#settings-and-backups) in `settings.ini` beside `Test Drive Enhanced.exe`. Each copy starts with its own defaults. To take your settings with you, close the launcher and move the whole folder.
 
 ## Launcher
 
 Open **Game settings** and switch tabs with a click, Ctrl+Tab or Ctrl+Shift+Tab. **Apply** saves all tabs together. **Cancel** or Esc discards your edits.
+
+**Reset to defaults** restores all three tabs without changing your file paths. Review the defaults or make further changes before you click **Apply**.
 
 | Tab | What you can change |
 | --- | --- |
@@ -63,7 +67,7 @@ At each of the four gas stations, qualifying lets you continue and earns you two
 
 ### Upgrading and keeping scores
 
-Close the game and launcher. Back up `SCORES` and `SCORES.AMG` in the DOS game folder if present. Keep the old installation until you have checked the new one. If you switch back, check the program and game paths again.
+Close the game and launcher. Back up `settings.ini` beside the launcher and `SCORES` and `SCORES.AMG` in the DOS game folder if present. Keep the old installation until you have checked the new one.
 
 Saving a qualifying name creates a missing table. Cancelling leaves both files alone. If you see **SCORE NOT SAVED** or **TABLE UNAVAILABLE**, see [score recovery](launcher/README.md#score-messages).
 

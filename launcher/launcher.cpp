@@ -42,6 +42,7 @@ namespace {
 const char* const WEBSITE = "https://kkania.com";
 const char* const SOURCE = "https://github.com/kylofon/testdrive-enhanced";
 const char* const SUPPORT = "https://buymeacoffee.com/krzysztofkania";
+const char* const OPTIDRIVE_SOURCE = "https://github.com/OptiBunny/OptiDrive";
 const char* const SECTION = "Game";
 
 enum { ID_VERSION = wxID_HIGHEST + 1, ID_GRAPHICS, ID_CONTROLS, ID_ABOUT };
@@ -122,9 +123,13 @@ void SaveLook(const Look& look) {
     settings::SetInt(SECTION, "FrameRate", look.frameRate);
 }
 
-// A folder or file left at its default is stored empty, so it follows the launcher if the whole folder moves.
+wxString LoadPath(const char* key, const wxString& def) {
+    const wxString value = settings::GetString(SECTION, key, "");
+    return value.empty() ? def : settings::ResolvePath(value);
+}
+
 void SavePath(const char* key, const wxString& path, const wxString& def) {
-    settings::SetString(SECTION, key, wxFileName(path).SameAs(wxFileName(def)) ? wxString() : path);
+    settings::SetString(SECTION, key, settings::StoredPath(path, def));
 }
 
 }  // namespace
@@ -179,12 +184,9 @@ LauncherFrame::LauncherFrame()
     CreateMenus();
 
     // Settings from the last run.
-    const wxString dir = settings::GetString(SECTION, "GameFolder", "");
-    const wxString disk = settings::GetString(SECTION, "AmigaDisk", "");
-    const wxString program = settings::GetString(SECTION, "Program", "");
-    folder_->ChangeValue(dir.empty() ? DefaultGameDir() : dir);
-    disk_->ChangeValue(disk.empty() ? DefaultAmigaDisk() : disk);
-    program_->ChangeValue(program.empty() ? DefaultProgram() : program);
+    folder_->ChangeValue(LoadPath("GameFolder", DefaultGameDir()));
+    disk_->ChangeValue(LoadPath("AmigaDisk", DefaultAmigaDisk()));
+    program_->ChangeValue(LoadPath("Program", DefaultProgram()));
     (settings::GetString(SECTION, "Version", "pc") == "amiga" ? amigaVersion_ : pc_)->SetValue(true);
     const int rules = settings::GetInt(SECTION, "Rules", -1);
     rules_->SetSelection(rules == DOS_RULE || rules == AMIGA_RULE ? rules : (AmigaChosen() ? AMIGA_RULE : DOS_RULE));
@@ -303,8 +305,12 @@ wxWindow* LauncherFrame::CreateSettingsPage(wxWindow* parent) {
     viewport_->SetSizer(tabs);
 
     auto* buttons = new wxBoxSizer(wxHORIZONTAL);
-    buttons->Add(new wxStaticText(page, wxID_ANY, "Apply saves changes across all tabs."), 0, wxALIGN_CENTER_VERTICAL);
+    auto* defaults = new wxButton(page, wxID_ANY, "Reset to &defaults");
+    defaults->SetToolTip("Reset all three tabs. Apply saves the defaults. Cancel undoes the reset.");
+    defaults->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { ResetGameSettings(); });
+    buttons->Add(defaults, 0, wxRIGHT, margin);
     buttons->AddStretchSpacer();
+    buttons->Add(new wxStaticText(page, wxID_ANY, "Apply saves all tabs."), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, margin);
     apply_ = new wxButton(page, wxID_APPLY, "Apply");
     auto* cancel = new wxButton(page, wxID_CANCEL, "Cancel");
     cancel->SetToolTip("Discard changes on all tabs and return to the launcher (Esc).");
@@ -443,11 +449,7 @@ wxWindow* LauncherFrame::CreateGraphicsPage(wxWindow* parent) {
 
     auto* defaults = new wxButton(page, wxID_ANY, "Reset &graphics");
     defaults->SetToolTip("Restore the default window and picture settings.");
-    defaults->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
-        ShowLook(Look());
-        scale_->SetSelection(DEFAULT_SCALE - MIN_SCALE);
-        fullscreen_->SetValue(false);
-    });
+    defaults->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { ResetGraphics(); });
 
     auto* all = new wxBoxSizer(wxVERTICAL);
     all->Add(windowBox, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, margin);
@@ -504,10 +506,7 @@ wxWindow* LauncherFrame::CreateControlsPage(wxWindow* parent) {
     all->Add(fixed, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, margin);
 
     auto* defaults = new wxButton(page, wxID_ANY, "Reset &keys");
-    defaults->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
-        edited_ = keys::Defaults();
-        ShowEditedKeys();
-    });
+    defaults->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { ResetKeys(); });
 
     auto* actions = new wxBoxSizer(wxHORIZONTAL);
     actions->Add(defaults, 0, wxRIGHT, margin);
@@ -603,10 +602,11 @@ void LauncherFrame::UpdateAllBox() {
 }
 
 void LauncherFrame::UpdateState() {
-    const wxString dir = folder_->GetValue(), program = program_->GetValue();
+    const wxString dir = settings::ResolvePath(folder_->GetValue());
+    const wxString program = settings::ResolvePath(program_->GetValue());
     const bool needsDisk = NeedsAmigaDisk();
     const wxString missing = MissingGameFile(dir);
-    const wxString disk = needsDisk ? FindAmigaDisk(disk_->GetValue()) : wxString();
+    const wxString disk = needsDisk ? FindAmigaDisk(settings::ResolvePath(disk_->GetValue())) : wxString();
     const bool haveProgram = wxFileName::FileExists(program);
     wxString note;
     if (!missing.empty())
@@ -628,11 +628,11 @@ void LauncherFrame::UpdateState() {
 
 void LauncherFrame::Browse(wxTextCtrl* text, bool folder, const wxString& title) {
     if (folder) {
-        wxDirDialog dialog(this, title, text->GetValue(), wxDD_DEFAULT_STYLE | wxDD_DIR_MUST_EXIST);
+        wxDirDialog dialog(this, title, settings::ResolvePath(text->GetValue()), wxDD_DEFAULT_STYLE | wxDD_DIR_MUST_EXIST);
         if (dialog.ShowModal() == wxID_OK) text->SetValue(dialog.GetPath());  // raises wxEVT_TEXT
         return;
     }
-    wxFileName current(text->GetValue());
+    wxFileName current(settings::ResolvePath(text->GetValue()));
     const bool disk = text == disk_;
 #ifdef __WXMSW__
     const char* const filter = disk ? "Amiga disk images (*.adf)|*.adf;*.ADF|All files (*.*)|*.*"
@@ -649,8 +649,8 @@ void LauncherFrame::Play() {
     if (book_->GetSelection() != PAGE_MAIN) return;
     Save();
     GameOptions options;
-    options.program = wxFileName(program_->GetValue()).GetFullPath();
-    options.gameDir = wxFileName(folder_->GetValue()).GetFullPath();
+    options.program = settings::ResolvePath(program_->GetValue());
+    options.gameDir = settings::ResolvePath(folder_->GetValue());
     options.scale = scale_->GetSelection() + MIN_SCALE;
     options.fullscreen = fullscreen_->GetValue();
     options.biosKeys = biosKeys_->GetValue();
@@ -667,7 +667,7 @@ void LauncherFrame::Play() {
         }
     }
     options.rules = rules_->GetSelection() == AMIGA_RULE ? "amiga" : "dos";
-    if (NeedsAmigaDisk()) options.amigaDisk = wxFileName(disk_->GetValue()).GetFullPath();
+    if (NeedsAmigaDisk()) options.amigaDisk = settings::ResolvePath(disk_->GetValue());
     wxString error;
     if (!LaunchGame(options, error)) wxMessageBox(error, APP_TITLE, wxOK | wxICON_ERROR, this);
 }
@@ -686,6 +686,18 @@ void LauncherFrame::Save() {
         settings::SetInt(SECTION, AMIGA_FEATURES[i].setting, features_[i]->GetValue() ? 1 : 0);
     SaveLook(look_);
     settings::SaveWindowPosition(SECTION, this);
+    FlushSettings();
+}
+
+void LauncherFrame::FlushSettings() {
+    if (settings::Flush()) {
+        saveWarningShown_ = false;
+    } else if (!saveWarningShown_) {
+        saveWarningShown_ = true;
+        wxMessageBox("Could not save settings.ini beside the launcher.\n\n"
+                     "Your changes still work for this session. Check that the launcher folder is writable.",
+                     APP_TITLE, wxOK | wxICON_WARNING, this);
+    }
 }
 
 void LauncherFrame::Preferences() {
@@ -711,6 +723,7 @@ void LauncherFrame::SetTopmost(bool on) {
     const long style = GetWindowStyleFlag();
     SetWindowStyleFlag(on ? style | wxSTAY_ON_TOP : style & ~wxSTAY_ON_TOP);
     settings::SetInt("Preferences", "AlwaysOnTop", on ? 1 : 0);
+    FlushSettings();
 }
 
 void LauncherFrame::FitPage() {
@@ -754,6 +767,29 @@ void LauncherFrame::OpenPage(int tab) {
     }
     settings_->SetSelection(tab);
     settings_->SetFocus();
+}
+
+void LauncherFrame::ResetGameSettings() {
+    // Change only the pending edits. Apply and Cancel still own the whole session.
+    pc_->SetValue(true);
+    rules_->SetSelection(DOS_RULE);
+    for (auto* feature : features_) feature->SetValue(true);
+    ShowVersion();
+    ResetGraphics();
+    mouse_->SetValue(false);
+    biosKeys_->SetValue(false);
+    ResetKeys();
+}
+
+void LauncherFrame::ResetGraphics() {
+    ShowLook(Look());
+    scale_->SetSelection(DEFAULT_SCALE - MIN_SCALE);
+    fullscreen_->SetValue(false);
+}
+
+void LauncherFrame::ResetKeys() {
+    edited_ = keys::Defaults();
+    ShowEditedKeys();
 }
 
 void LauncherFrame::ApplyPage() {
@@ -844,8 +880,9 @@ void LauncherFrame::About() {
         "Author: Krzysztof Kania\n"
         "Website: <a href=\"%s\">kkania.com</a>\n"
         "Source: <a href=\"%s\">github.com/kylofon/testdrive-enhanced</a>\n"
-        "Support: <a href=\"%s\">buymeacoffee.com/krzysztofkania</a>",
-        blurb, WEBSITE, SOURCE, SUPPORT);
+        "Support: <a href=\"%s\">buymeacoffee.com/krzysztofkania</a>\n"
+        "OptiDrive fork: <a href=\"%s\">github.com/OptiBunny/OptiDrive</a>",
+        blurb, WEBSITE, SOURCE, SUPPORT, OPTIDRIVE_SOURCE);
     wxIcon icon;
     icon.CopyFromBitmap(AppBitmap(FromDIP(32)));
     TASKDIALOGCONFIG dialog{};
@@ -874,6 +911,7 @@ void LauncherFrame::About() {
     AddLink(&dialog, text, "Website:", "kkania.com", WEBSITE);
     AddLink(&dialog, text, "Source:", "github.com/kylofon/testdrive-enhanced", SOURCE);
     AddLink(&dialog, text, "Support:", "buymeacoffee.com/krzysztofkania", SUPPORT);
+    AddLink(&dialog, text, "OptiDrive fork:", "github.com/OptiBunny/OptiDrive", OPTIDRIVE_SOURCE);
     body->Add(text, 1, wxTOP | wxRIGHT | wxBOTTOM, dialog.FromDIP(12));
 
     auto* all = new wxBoxSizer(wxVERTICAL);
