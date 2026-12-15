@@ -51,7 +51,7 @@ void  flow_ending_song(bool on);                                    /* Amiga mus
 
 /* ---- flow_scores.c */
 int   high_scores(s32 new_score);                                   /* 0x12DB */
-void  scores_load(char *names, s32 *scores, char *cars);            /* 0x1369 */
+bool  scores_load(char *names, s32 *scores, char *cars);            /* false if an existing file was unreadable */
 bool  scores_enter_name(s32 score, int car, char *names, s32 *scores, char *cars); /* 0x1482 */
 void  scores_save(char *names, s32 *scores, char *cars);            /* 0x162E */
 int   scores_show(char *names, s32 *scores, char *cars);            /* 0x16D7 */

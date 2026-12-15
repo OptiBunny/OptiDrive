@@ -28,22 +28,23 @@ bool flow_text_open(FlowText *t, const char *name)
     t->data = NULL; t->len = t->pos = 0;
     FILE *f = flow_fopen_game(name, false, "rb");
     if (!f) return false;
-    fseek(f, 0, SEEK_END);
-    long size = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    if (size < 0) size = 0;
-    unsigned char *raw = malloc((size_t)size + 1);
+    long size = fseek(f, 0, SEEK_END) == 0 ? ftell(f) : -1;
+    if (size < 0 || fseek(f, 0, SEEK_SET) != 0) { fclose(f); return false; }
     t->data = malloc((size_t)size + 1);
-    if (!raw || !t->data) { free(raw); free(t->data); t->data = NULL; fclose(f); return false; }
-    size_t n = fread(raw, 1, (size_t)size, f);
-    fclose(f);
-    /* MSC text mode: CR LF -> LF, ^Z ends the file. */
-    for (size_t i = 0; i < n; i++) {
-        if (raw[i] == 0x1A) break;
-        if (raw[i] == '\r' && i + 1 < n && raw[i + 1] == '\n') continue;
-        t->data[t->len++] = raw[i];
+    if (!t->data) { fclose(f); return false; }
+    size_t n = fread(t->data, 1, (size_t)size, f);
+    if (fclose(f) != 0 || n != (size_t)size) {
+        free(t->data);
+        t->data = NULL;
+        return false;
     }
-    free(raw);
+    /* Normalize in place. MSC text mode maps CR LF to LF and stops at ^Z. */
+    for (size_t i = 0; i < n; i++) {
+        if (t->data[i] == 0x1A) break;
+        if (t->data[i] == '\r' && i + 1 < n && t->data[i + 1] == '\n') continue;
+        t->data[t->len++] = t->data[i];
+    }
+    t->data[t->len] = 0;
     return true;
 }
 

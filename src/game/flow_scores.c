@@ -27,8 +27,7 @@ int high_scores(s32 new_score)
     memset(cars, 0, sizeof cars);
     memset(scores, 0, sizeof scores);
 
-    scores_load(names, scores, cars);
-    if (new_score > scores[7] &&
+    if (scores_load(names, scores, cars) && new_score > scores[7] &&
         scores_enter_name(new_score, DSS(DS_g_selectedCar), names, scores, cars)) {
         scores_save(names, scores, cars);
     }
@@ -48,15 +47,21 @@ static bool score_number(const char *text, int base, s32 *value)
 }
 
 /* 0x1369 scores_load — game_flow.md §4 (verified against disassembly 0x1369-0x1481) */
-void scores_load(char *names, s32 *scores, char *cars)
+bool scores_load(char *names, s32 *scores, char *cars)
 {
     char line1[80], line2[80];
     int n = 0;
     FlowText f;
+    bool can_save = true;
 
     if (!flow_text_open(&f, score_file())) {
-        /* PORT: the original calls fatal("SCORE file open error"); the port starts from the padded
-         * default table below (the file is created by scores_save when a score qualifies). */
+        /* A first run starts with an empty table. Never replace a file we failed to read. */
+        char *path = host_game_path(score_file(), false);
+        if (path) {
+            host_free(path);
+            can_save = false;
+            fprintf(stderr, "Cannot read %s. High scores will not be saved.\n", score_file());
+        }
     } else {
         do {
             if (!flow_text_gets(line1, 0x3C, &f) || !flow_text_gets(line2, 0x3C, &f)) break;
@@ -77,6 +82,7 @@ void scores_load(char *names, s32 *scores, char *cars)
         cars[n * 20]  = ' '; cars[n * 20 + 1]  = 0;
         scores[n] = 0;
     }
+    return can_save;
 }
 
 /* 0x1482 scores_enter_name — game_flow.md §4 (verified against disassembly 0x1482-0x162D) */
