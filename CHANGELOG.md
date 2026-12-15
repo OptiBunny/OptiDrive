@@ -8,6 +8,7 @@
 - Windows accepts game folders with Unicode names. The updated launcher resolves relative paths and keeps a trailing separator from swallowing later options such as `--rules`.
 - A folder named `TD` no longer hides a valid Amiga disk image. Blank lines in `CARS.TXT` are ignored, and the final car name stays intact without a trailing newline.
 - If W accelerates and Shift+W brakes, holding Shift+W now applies only the brake. The game also checks the entire list of key bindings and Amiga options and reports invalid numeric arguments.
+- Disconnecting the active controller lets the game pick up another connected controller without requiring you to unplug it first.
 - The road renderer copies complete rows when no dashboard mask or screen change requires individual pixels.
 
 ### Game rules and high scores

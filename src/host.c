@@ -573,6 +573,13 @@ static void process_events(void)
             if (gamepad && SDL_GetGamepadID(gamepad) == ev.gdevice.which) {
                 SDL_CloseGamepad(gamepad);
                 gamepad = NULL;
+                /* Already connected pads won't send another ADDED event. */
+                SDL_JoystickID *ids = SDL_GetGamepads(NULL);
+                if (ids) {
+                    for (int i = 0; ids[i] && !gamepad; i++)
+                        if (ids[i] != ev.gdevice.which) gamepad = SDL_OpenGamepad(ids[i]);
+                    SDL_free(ids);
+                }
             }
             break;
         case SDL_EVENT_MOUSE_MOTION:
