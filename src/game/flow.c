@@ -204,14 +204,20 @@ void load_cars_txt(void)
     DSW(DS_g_numCars) = 0;
     u16 off = 0;
     do {
-        if (!flow_text_gets(DSTR(DS_g_carNameBuf + off), 30, &f)) break;
+        char *name = DSTR(DS_g_carNameBuf + off);
+        if (!flow_text_gets(name, 30, &f)) break;
+        /* The last stem may end at EOF (including DOS ^Z) without a newline. */
+        size_t len = strcspn(name, "\r\n");
+        name[len] = 0;
+        if (strspn(name, " \t\v\f") == len) continue;
+
         u16 n = DSW(DS_g_numCars);
         DSW(DS_g_numCars) = (u16)(n + 1);
         DSW(DS_g_carNames + n * 2) = (u16)(DS_g_carNameBuf + off);
-        off = (u16)(off + strlen(DSTR(DS_g_carNameBuf + off)));
-        DSB(DS_g_carNameBuf + off - 1) = 0;              /* kill '\n' (or the last char) */
+        off = (u16)(off + len + 1);
     } while (DSS(DS_g_numCars) < 10);
     flow_text_close(&f);
+    if (!DSW(DS_g_numCars)) fatal("CARS.TXT contains no car names");
 }
 
 /* 0x02BF play_again_menu — game_flow.md §4 (verified; y = 0x5A / 100, strings DS:008C / DS:00AC) */
