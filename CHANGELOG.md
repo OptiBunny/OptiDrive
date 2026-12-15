@@ -40,6 +40,7 @@ Thanks to [pillowcloud](https://github.com/kylofon/testdrive-enhanced/pull/4) fo
 
 ### Builds and compatibility
 
+- Both Windows packages include SDL3 in the game executable. You can run the game without a separate `SDL3.dll`. Keep the original launcher's DLLs if you still use it.
 - The full launcher shows **OptiDrive v1.2.0-r1** in About. The game-only ZIP works with the original Test Drive Enhanced v1.2.0 launcher and omits mouse controls.
 - Added `make rebuild` and lowercase run options, and fixed an Apple Silicon linker warning.
 - Cleared two Clang warnings in the Amiga simulation and PC speaker timer. Both Windows game executables remained byte-identical across this cleanup.

@@ -64,8 +64,8 @@ Debian and Ubuntu: `libwxgtk3.2-dev`). The main build makes it beside `testdrive
 found (`-DTDE_LAUNCHER=OFF` leaves it out). It also builds on its own (`cmake -S launcher -B launcher/build -G
 Ninja`); then choose the program in the window or copy the launcher next to it.
 
-The full Windows ZIP links wxWidgets statically and includes the game's `SDL3.dll`. When building against shared
-wxWidgets libraries on Windows, keep the DLLs copied by `copy_dlls.cmake` beside the launcher.
+In the full Windows ZIP, the launcher links wxWidgets statically and the game links SDL3 statically.
+If you build against shared wxWidgets libraries on Windows, keep the DLLs copied by `copy_dlls.cmake` beside the launcher.
 
 ## Files
 
