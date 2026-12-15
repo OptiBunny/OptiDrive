@@ -112,6 +112,8 @@ The first command checks the DOS executable only. The next two start the DOS and
 
 Alt+Enter toggles fullscreen. The window keeps the 4:3 aspect of a 200-line EGA monitor.
 
+Quote paths that contain spaces. If a folder name starts with two hyphens, use a full path or put `./` in front of it. For example, `--game-dir ./--racing --check` checks the DOS executable inside a folder named `--racing`.
+
 ## Launcher
 
 Open **Game settings** to choose a version, adjust graphics, enable mouse controls or change key bindings. **Apply** saves a page and **Cancel** discards your changes. See the [launcher guide](launcher/README.md) for all settings.

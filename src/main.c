@@ -69,6 +69,8 @@ int main(int argc, char **argv)
     kb_init(KB_DOS);
     for (int i = 1; i < argc; i++) {
         const char *a = argv[i], *v = i + 1 < argc ? argv[i + 1] : NULL;
+        /* Missing paths must not consume another option, particularly --check. */
+        if (v && (!*v || !strncmp(v, "--", 2))) v = NULL;
         if (!strcmp(a, "--game-dir") && v) { dir = v; i++; }
         else if (!strcmp(a, "--scale") && v) {
             if (!read_number(v, 1, INT_MAX / 320, &scale)) return usage(argv[0]);
