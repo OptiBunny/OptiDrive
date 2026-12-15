@@ -76,6 +76,9 @@ private:
 
     // The first tab opened starts one edit session for all tabs.
     void OpenPage(int page);
+    void ResetGameSettings();
+    void ResetGraphics();
+    void ResetKeys();
     void ApplyPage();
     void CancelPage();
     void ClosePage();

@@ -20,6 +20,7 @@ The disk field appears when you choose the Amiga preset or Amiga rules. You need
 
 Click **Game settings** or open a tab from the **Game settings** menu. Click another tab to switch, or press Ctrl+Tab to move forward and Ctrl+Shift+Tab to move back. Your edits stay in place as you switch.
 
+- **Reset to defaults** restores all three tabs. You can still change individual options before saving. Your file paths, launcher preferences and scores stay intact.
 - **Apply** saves all three tabs and returns to the main screen.
 - **Cancel** or Esc discards changes on all tabs. Closing the launcher without applying also discards pending edits.
 
@@ -90,7 +91,7 @@ The launcher saves `settings.ini` in its own folder. Choose a folder you can wri
 
 Close the launcher before moving or backing up the folder. Paths inside it move with the launcher, including custom game folders and disk images. Paths outside it still point to their original locations.
 
-To reset the launcher, close it and rename `settings.ini`. Only restore a settings file you trust because it can change which program **Play** starts.
+To reset just the game options, use **Game settings → Reset to defaults → Apply**. To start over with fresh paths and launcher preferences too, close the launcher and rename `settings.ini`. Only restore a settings file you trust because it can change which program **Play** starts.
 
 **File → Preferences → Always on top** keeps the launcher above other windows. To play without changing launcher settings, [start the game directly](../README.md#run).
 

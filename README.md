@@ -42,6 +42,8 @@ The launcher saves [your settings](launcher/README.md#settings-and-backups) in `
 
 Open **Game settings** and switch tabs with a click, Ctrl+Tab or Ctrl+Shift+Tab. **Apply** saves all tabs together. **Cancel** or Esc discards your edits.
 
+**Reset to defaults** restores all three tabs without changing your file paths. Review the defaults or make further changes before you click **Apply**.
+
 | Tab | What you can change |
 | --- | --- |
 | Version and Amiga | PC or Amiga preset, game rules and all 11 Amiga features |

@@ -304,8 +304,12 @@ wxWindow* LauncherFrame::CreateSettingsPage(wxWindow* parent) {
     viewport_->SetSizer(tabs);
 
     auto* buttons = new wxBoxSizer(wxHORIZONTAL);
-    buttons->Add(new wxStaticText(page, wxID_ANY, "Apply saves changes across all tabs."), 0, wxALIGN_CENTER_VERTICAL);
+    auto* defaults = new wxButton(page, wxID_ANY, "Reset to &defaults");
+    defaults->SetToolTip("Reset all three tabs. Apply saves the defaults. Cancel undoes the reset.");
+    defaults->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { ResetGameSettings(); });
+    buttons->Add(defaults, 0, wxRIGHT, margin);
     buttons->AddStretchSpacer();
+    buttons->Add(new wxStaticText(page, wxID_ANY, "Apply saves all tabs."), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, margin);
     apply_ = new wxButton(page, wxID_APPLY, "Apply");
     auto* cancel = new wxButton(page, wxID_CANCEL, "Cancel");
     cancel->SetToolTip("Discard changes on all tabs and return to the launcher (Esc).");
@@ -444,11 +448,7 @@ wxWindow* LauncherFrame::CreateGraphicsPage(wxWindow* parent) {
 
     auto* defaults = new wxButton(page, wxID_ANY, "Reset &graphics");
     defaults->SetToolTip("Restore the default window and picture settings.");
-    defaults->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
-        ShowLook(Look());
-        scale_->SetSelection(DEFAULT_SCALE - MIN_SCALE);
-        fullscreen_->SetValue(false);
-    });
+    defaults->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { ResetGraphics(); });
 
     auto* all = new wxBoxSizer(wxVERTICAL);
     all->Add(windowBox, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, margin);
@@ -505,10 +505,7 @@ wxWindow* LauncherFrame::CreateControlsPage(wxWindow* parent) {
     all->Add(fixed, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, margin);
 
     auto* defaults = new wxButton(page, wxID_ANY, "Reset &keys");
-    defaults->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
-        edited_ = keys::Defaults();
-        ShowEditedKeys();
-    });
+    defaults->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { ResetKeys(); });
 
     auto* actions = new wxBoxSizer(wxHORIZONTAL);
     actions->Add(defaults, 0, wxRIGHT, margin);
@@ -769,6 +766,29 @@ void LauncherFrame::OpenPage(int tab) {
     }
     settings_->SetSelection(tab);
     settings_->SetFocus();
+}
+
+void LauncherFrame::ResetGameSettings() {
+    // Change only the pending edits. Apply and Cancel still own the whole session.
+    pc_->SetValue(true);
+    rules_->SetSelection(DOS_RULE);
+    for (auto* feature : features_) feature->SetValue(true);
+    ShowVersion();
+    ResetGraphics();
+    mouse_->SetValue(false);
+    biosKeys_->SetValue(false);
+    ResetKeys();
+}
+
+void LauncherFrame::ResetGraphics() {
+    ShowLook(Look());
+    scale_->SetSelection(DEFAULT_SCALE - MIN_SCALE);
+    fullscreen_->SetValue(false);
+}
+
+void LauncherFrame::ResetKeys() {
+    edited_ = keys::Defaults();
+    ShowEditedKeys();
 }
 
 void LauncherFrame::ApplyPage() {
