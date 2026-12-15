@@ -2,65 +2,75 @@
 
 ## v1.2.0-r1
 
-OptiDrive is a fork of [Krzysztof Kania’s Test Drive Enhanced v1.2.0](https://github.com/kylofon/testdrive-enhanced/releases/tag/v1.2.0). That release already included the high-resolution road view, the Windows launcher and the 11 Amiga options. The changes below are specific to OptiDrive, including work adapted from other contributors.
-
-### Launcher
-
-- **About** now links to the OptiDrive repository below Krzysztof Kania’s website, source and support links.
-- Each copy saves `settings.ini` beside the launcher. Move the whole folder to keep your options and paths to files inside it. The launcher ignores old settings in AppData.
-- **Version and Amiga** puts both presets, the rules and all 11 Amiga options on one tab. Each preset explains what it changes. Switching to PC keeps your Amiga selections for later.
-- Switch between **Version and Amiga**, **Graphics** and **Controls** without losing edits. **Apply** saves all three tabs. **Cancel** or Esc discards pending changes.
-- **Reset to defaults** restores the PC preset, DOS rules, graphics and controls on all three tabs. **Apply** saves the reset. **Cancel** undoes it. Game paths and scores stay intact.
-- **All features** checks all 11 boxes from a partial selection. Click it again to clear them. The **Wide roads** description explains where the extra passing lane appears.
+OptiDrive builds on [Krzysztof Kania’s Test Drive Enhanced v1.2.0](https://github.com/kylofon/testdrive-enhanced/releases/tag/v1.2.0), which already included the high-resolution road view, Windows launcher and 11 Amiga options.
 
 ### Game rules and high scores
 
-- Choose **PC** or **Amiga**, then override **Game rules** if you want to mix the features of one version with the scoring of the other. The command-line choices are `--rules dos` and `--rules amiga`.
-- DOS keeps the original scoring and requires an average of at least 50 mph at each stop. Amiga uses the scoring formula and stage time limits from the disk. Both use the driving simulation and clock from Test Drive Enhanced and award two extra lives at a qualifying stop.
-- DOS keeps your scores in `SCORES`. Amiga uses `SCORES.AMG` in the same DOS game folder. Changing the menus or graphics alone leaves the score table unchanged. Cancelling name entry leaves both files untouched.
+- **Game rules** lets you choose how the game scores a drive, what qualifies you for the next stage and which high scores you see. The **PC** and **Amiga** presets select matching rules. You can then change the rules independently of the menus, graphics and other features.
+- **DOS** keeps the original scoring and requires an average of at least 50 mph at each of the four gas stations.
+- **Amiga** uses the scoring formula and stage time limits from the disk. Arriving exactly at the time limit qualifies.
+- Both rulesets retain the driving simulation and clock from Test Drive Enhanced. Qualifying earns two extra lives. The final stage ends at the dealership and counts toward your score without another qualification check.
+- DOS keeps your existing `SCORES` file. Amiga uses `SCORES.AMG` in the same DOS game folder. Changing the menus or graphics leaves your scores alone. Cancelling name entry leaves both files untouched.
+- The command line accepts `--rules dos` and `--rules amiga`. By default, enabling Amiga features selects Amiga rules. Supplying a disk path alone keeps DOS rules.
 
-### Menus and gas stations
+### Amiga menus, gas stations and traffic
 
-- **Menus and stations** selects the Amiga showroom, gas station and replay menu together. Turning it off keeps the DOS station.
-- Fixed a crash after choosing a car in the Amiga showroom. The DOS station now looks up the current car at every stop, including after a replay or a change of car.
-- Returning to the Amiga title clears the previous driving frame, even when you skip the intro.
+- Fixed a crash after choosing a car in the Amiga showroom. **Menus and stations** selects the Amiga showroom, gas station and replay menu together. Turning it off keeps the DOS screens. Cars without an Amiga counterpart use the DOS station.
+- The DOS station loads the current car’s archive at every stop, including after a replay or a change of car.
+- Returning to the Amiga title clears the previous driving frame even if you skip the intro.
+- Corrected the speeds of Amiga traffic travelling in your direction. Vehicles start at different speeds, the RX-7 drives 25% above the limit after the first sign and the truck slows down on wide roads.
 
-These fixes build on [pillowcloud’s diagnosis and proposed changes](https://github.com/kylofon/testdrive-enhanced/pull/4). They showed how to select the station, match the car to its archive and clear the screen during the transition.
+The menu and station fixes build on [pillowcloud’s diagnosis and proposed changes](https://github.com/kylofon/testdrive-enhanced/pull/4) for station selection, car archive lookup and screen clearing.
 
-### Traffic
+### Launcher and portable settings
 
-- Fixed Amiga traffic speeds for vehicles going your way. Car types now start at different speeds, the RX-7 speeds up after the first speed sign and the truck slows down on wide roads.
+- **Version and Amiga** brings both presets, the rules and all 11 Amiga options onto one tab. Switching to PC remembers your Amiga choices. **All features** checks all 11 options even when some are already selected. Click it again to clear them.
+- Updated the descriptions of the presets, scoring rules, traffic speeds, the passing lane on the first two stages and the Amiga disk requirement.
+- Switch between **Version and Amiga**, **Graphics** and **Controls** with a click, Ctrl+Tab or Ctrl+Shift+Tab without losing edits. **Apply** saves all three tabs together. **Cancel** or Esc discards pending edits.
+- **Reset to defaults** restores the PC preset, DOS rules, graphics and controls across all three tabs. It keeps file paths, launcher preferences and scores. Select **Apply** to save the reset or **Cancel** to undo it.
+- Each copy saves `settings.ini` beside the launcher. A fresh copy starts with defaults and leaves AppData settings untouched. If the folder is read-only, the launcher warns you and keeps your changes for the current session.
+- Moving the whole folder preserves paths to programs, game folders and disk images inside it. External paths keep pointing to their original locations. Relative paths resolve from the launcher folder even when you start from a shortcut. Folder names can include literal dollar signs.
+- **About** shows **OptiDrive v1.2.0-r1** and adds the [OptiDrive repository](https://github.com/OptiBunny/OptiDrive) below Krzysztof Kania’s website, source and support links. His credit and all three links remain in place.
 
 ### Optional mouse controls
 
-- Turn on **Game settings → Controls → Mouse controls** or pass `--mouse` for one-button driving, clickable dashboard controls, navigation in both menu styles and an on-screen keyboard for high scores. The existing keyboard editor still works. Mouse controls start off.
-- Moving outside the game picture, losing focus or overflowing the input queue clears pending clicks and shifts. An uninterrupted double-click on the road still pauses the drive.
+- Enable **Game settings → Controls → Mouse controls** or pass `--mouse` for one-button driving. Mouse controls start off.
+- Move the pointer to steer, hold the left button on the road to accelerate, double-click to pause and click to resume. Dashboard controls cover braking, steering, shifting, gear display, sound and quitting.
+- Navigate DOS and Amiga menus, select a car and choose whether to replay with the mouse. Hover highlights show the active control. The score screen keeps the results visible beside the buttons.
+- The on-screen keyboard lets you enter, edit, save or cancel a high-score name. Both cursor arrows appear even when the DOS font lacks one. The original keyboard editor still works.
+- While holding a driving key, you can still click **SND** to toggle sound or double-click the road to pause. Moving outside the game picture, losing focus or overflowing the input queue clears pending clicks and shifts. The next click starts a new gesture.
 
 OptiDrive adapts the [mouse controls, high-score keyboard and build improvements](https://github.com/felipe-dos-santos81/testdrive-enhanced/tree/903269eae9fb7368ef0449b84cc165ed7f48c2b1) by [Felipe dos Santos](https://github.com/felipe-dos-santos81). He also contributed the [original Makefile](https://github.com/kylofon/testdrive-enhanced/pull/1) to Test Drive Enhanced. Four of the original mouse commits credit Claude Fable 5.1 as coauthor.
 
-### Builds and compatibility
+### Safer high-score saves
 
-- One Windows x64 ZIP includes both programs. Open `Test Drive Enhanced.exe` for the launcher or run `testdrive-enhanced.exe` directly. Check **About** for **OptiDrive v1.2.0-r1**.
-- The Windows package links SDL3 into the game and wxWidgets into the launcher. You no longer need a separate `SDL3.dll`.
+- Both rulesets finish writing and closing the new score table before replacing the old one. If a write, close or replacement fails, the previous save stays intact. The game shows **SCORE NOT SAVED** and lets you keep playing.
+- Temporary files left by repeated interruptions no longer block new saves. The game leaves those files untouched.
+- Each score needs its own complete checksum. A missing, split or overlong checksum no longer displaces valid scores below the damaged row. If the game cannot read the complete file or tell the records apart, it shows **TABLE UNAVAILABLE** and skips saving.
+
+### Controls, files and rendering
+
+- More specific driving shortcuts take priority. If W accelerates and Shift+W brakes, Shift+W applies only the brake. Commands such as Pause require their exact modifiers, so an unmatched shortcut leaves the driving control active.
+- If the active gamepad disconnects, the game can switch to another connected controller without asking you to reconnect it.
+- Windows accepts Unicode game paths. The launcher handles trailing separators so later options such as `--rules` reach the game.
+- A folder named `TD` no longer hides a valid Amiga disk image. The game handles DOS line endings and end-of-file markers, skips blank lines in `CARS.TXT` and keeps the final car name intact without a trailing newline.
+- The game checks every key binding and Amiga option in a list and rejects invalid numeric arguments. A missing path can no longer consume the next option, including `--check`.
+- The road renderer copies entire rows when the dashboard mask and screen changes allow it.
+
+### Windows package and documentation
+
+- One Windows x64 download, `OptiDrive-v1.2.0-r1-win64.zip`, includes both programs. Open `Test Drive Enhanced.exe` for the launcher or run `testdrive-enhanced.exe` directly. Mouse controls remain optional either way.
+- The ZIP, extracted folder and SHA-256 checksum file use the same OptiDrive version. The package includes installation instructions, license notices and checksums for the files inside.
+- The README and `INSTALL.txt` walk you through **Extract All**, copying the DOS files, adding an optional Amiga disk and opening the launcher in File Explorer. The guide distinguishes the two programs even when Windows hides file extensions.
+- Reorganized the launcher and engine guides and moved command-line examples into the technical reference. Clarified the fork’s origins, how to qualify at gas stations, how to back up scores and recover from save errors, and how to report security issues privately.
+- Expanded package checks for original game data, personal paths and missing notices. Source exclusions also cover game files in custom folders and interrupted score saves.
+
+### Build improvements
+
+- The Windows package links SDL3 into the game and wxWidgets into the launcher. A separate `SDL3.dll` is no longer needed.
+- Fresh Windows CMake builds default to static SDL3. Use `-DTDE_STATIC_SDL=OFF` for the SDK default. Other platforms keep the SDK default, and existing builds keep their cached choice.
 - Added `make rebuild` and lowercase run options, and fixed an Apple Silicon linker warning.
-- Cleared two Clang warnings in the Amiga simulation and PC speaker timer. This cleanup left the compiled Windows game unchanged.
-
-### Changes since RC1
-
-#### Safer high-score saves
-
-- If writing, closing or replacing a score file fails, the previous save stays intact. The game shows **SCORE NOT SAVED** and you can keep playing. If it cannot read the existing table, it shows **TABLE UNAVAILABLE** and skips saving.
-- Leftover temporary files from interrupted saves no longer block new high scores. The game leaves those files untouched.
-- Each row needs its own valid checksum. If a checksum is missing or split across lines, the game keeps the valid scores below it. If the rows are ambiguous, the original file stays untouched.
-
-#### Files, input and rendering
-
-- Windows accepts Unicode game paths. The launcher resolves relative paths and handles trailing separators so later options such as `--rules` reach the game.
-- A folder named `TD` no longer hides a valid Amiga disk image. The game ignores blank lines in `CARS.TXT` and keeps the final car name intact if the file lacks a final newline.
-- If W accelerates and Shift+W brakes, holding Shift+W applies only the brake. Commands such as Pause require their exact modifiers, so an unmatched shortcut leaves the driving control active.
-- The game checks every key binding and Amiga option in a list and reports invalid numeric arguments.
-- If you disconnect the active controller, the game can switch to another connected controller without asking you to reconnect it.
-- The road renderer copies whole rows when the dashboard mask and screen changes allow it.
+- Cleared Clang warnings in the Amiga driving simulation and PC speaker timer without changing the compiled Windows game.
 
 ---
 
