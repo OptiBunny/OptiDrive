@@ -731,10 +731,13 @@ bool host_save_game_file(const char *name, const void *data, size_t size)
         }
     }
 
+    /* Start each save with a fresh suffix. If two writers sample the same
+     * counter, exclusive creation lets the second one try a different name. */
+    const Uint64 first = SDL_GetPerformanceCounter();
     bool ok = false;
     for (int i = 0; i < 10; i++) {
         char *tmp = NULL;
-        if (SDL_asprintf(&tmp, "%s.tmp.%d", path, i) < 0) break;
+        if (SDL_asprintf(&tmp, "%s.tmp.%" SDL_PRIu64, path, first + (Uint64)i) < 0) break;
         FILE *f = host_fopen(tmp, "wbx");    /* never overwrite another writer's temporary file */
         if (!f) {
             SDL_free(tmp);
