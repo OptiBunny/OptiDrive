@@ -1,6 +1,6 @@
 # OptiDrive launcher
 
-The [full Windows package](../README.md#how-to-play-on-windows) keeps the original filename `Test Drive Enhanced.exe`. Check **About** for **OptiDrive v1.2.0-r1**. The launcher uses [wxWidgets](https://www.wxwidgets.org/) 3.2 and starts `testdrive-enhanced.exe` with your chosen options.
+The [Windows package](../README.md#how-to-play-on-windows) keeps the original filename `Test Drive Enhanced.exe`. Check **About** for **OptiDrive v1.2.0-r1**. The launcher uses [wxWidgets](https://www.wxwidgets.org/) 3.2 and starts `testdrive-enhanced.exe` with your chosen options.
 
 ## The window
 
@@ -50,7 +50,7 @@ Debian and Ubuntu: `libwxgtk3.2-dev`). The main build makes it beside `testdrive
 found (`-DTDE_LAUNCHER=OFF` leaves it out). It also builds on its own (`cmake -S launcher -B launcher/build -G
 Ninja`); then choose the program in the window or copy the launcher next to it.
 
-In the full Windows ZIP, the launcher links wxWidgets statically and the game links SDL3 statically.
+In the Windows ZIP, the launcher links wxWidgets statically and the game links SDL3 statically.
 If you build against shared wxWidgets libraries on Windows, keep the DLLs copied by `copy_dlls.cmake` beside the launcher.
 
 ## Files

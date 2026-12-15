@@ -6,18 +6,15 @@ OptiDrive is an independent fork of [Krzysztof Kania’s Test Drive Enhanced v1.
 
 ## How to play on Windows
 
-**Bring your own game files.** Both modes need the original DOS EGA game. Amiga features and Amiga rules also need your Amiga disk. Neither ZIP includes game data, disk images or saved scores.
+**One Windows x64 download includes the game and launcher.** You can also start the game directly. [Mouse controls](#mouse-controls) are off by default.
 
-Until **v1.2.0-r1** is published, follow the [build instructions](#build) to run OptiDrive from source. Once the Windows x64 ZIPs appear on [OptiDrive Releases](https://github.com/OptiBunny/OptiDrive/releases), choose a package below. The word `unofficial` in the filenames identifies this independent fork.
+**Bring your own game files.** Both modes need the original DOS EGA game. Amiga features and Amiga rules also need your Amiga disk. The ZIP excludes game data, disk images and saved scores.
 
-| Package | What you get |
-|---|---|
-| **Full** · `OptiDrive-unofficial-v1.2.0-r1-mouse-win64.zip` | The game, matching launcher, [Game rules](#game-rules) selector and optional [mouse controls](#mouse-controls). Recommended for a new installation. |
-| **Game only** · `OptiDrive-unofficial-v1.2.0-r1-win64.zip` | The game for the original v1.2.0 launcher or the command line. This build omits the launcher and mouse controls. |
+### Download and install
 
-To check a download, run `Get-FileHash -Algorithm SHA256 .\filename.zip` in PowerShell with the actual ZIP name. Compare the hash with the matching `.zip.sha256` file before extracting.
+Until **v1.2.0-r1** is published, follow the [build instructions](#build) to run OptiDrive from source. When it is available, download `OptiDrive-unofficial-v1.2.0-r1-win64.zip` and its `.zip.sha256` file from the same **v1.2.0-r1** entry on [OptiDrive Releases](https://github.com/OptiBunny/OptiDrive/releases). The earlier RC1 used the same ZIP name for a build without the launcher.
 
-### Full installation
+In PowerShell, run `Get-FileHash -Algorithm SHA256 .\OptiDrive-unofficial-v1.2.0-r1-win64.zip` and compare the hash with the one in the checksum file before extracting.
 
 1. Extract the entire ZIP into a new writable folder of your choice. Open the extracted folder containing `INSTALL.txt`.
 2. Copy your complete DOS game folder beside the programs and name it `Game`. Check that `Game\TDEGA.EXE` is one level below the programs. For Amiga play, put your `.adf` file in `Game Amiga` or choose its location in the launcher.
@@ -34,10 +31,6 @@ OptiDrive\
 ```
 
 If **Play** is unavailable, read the status line below the file paths. **Folder** points to the directory containing `TDEGA.EXE`. **Program** points to the hyphenated `testdrive-enhanced.exe`. OptiDrive shares [launcher settings](launcher/README.md) with Test Drive Enhanced. You can [run the game directly](#run) to leave those settings alone.
-
-### Game-only installation
-
-For a standalone installation, extract the game-only ZIP and add your game folders as above. Start `testdrive-enhanced.exe` directly. For an existing Test Drive Enhanced v1.2.0 installation, first copy that installation into a separate folder. Replace **only** `testdrive-enhanced.exe` in the copy. Keep the original launcher and all its DLLs together. Follow the enclosed `INSTALL.txt` for details.
 
 ### Upgrading and keeping scores
 
@@ -63,7 +56,7 @@ cmake -S . -B build -G Ninja -DCMAKE_C_COMPILER=gcc -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ```
 
-Fresh Windows builds link SDL3 into the game by default, so the Windows ZIPs need no separate SDL3 DLL. Use an SDK that provides `SDL3::SDL3-static`. If CMake cannot find it, set `-DSDL3_DIR` to the directory containing its `SDL3Config.cmake`. To use the SDK's preferred library, configure with `-DTDE_STATIC_SDL=OFF`. This is the default on other platforms. Existing build directories keep the cached setting. The launcher uses wxWidgets separately.
+Fresh Windows builds link SDL3 into the game by default, so the Windows ZIP needs no separate SDL3 DLL. Use an SDK that provides `SDL3::SDL3-static`. If CMake cannot find it, set `-DSDL3_DIR` to the directory containing its `SDL3Config.cmake`. To use the SDK's preferred library, configure with `-DTDE_STATIC_SDL=OFF`. This is the default on other platforms. Existing build directories keep the cached setting. The launcher uses wxWidgets separately.
 
 A `Makefile` wraps the same commands if you prefer: `make build`, `make check`, `make run`,
 `make rebuild`, `make clean`, and `make syntax` to compile-check the sources without linking. `make help`
@@ -103,7 +96,7 @@ The first command checks the DOS executable only. The next two start the DOS and
 | `--frame-rate FPS` | Whole frames per second while driving (default 60, `0` = unpaced) |
 | `--sprite-detail max\|auto` | Sprite sizes: `max` (default) the most detailed sprite everywhere, `auto` chosen by distance |
 | `--bios-keys` | Original keyboard behaviour for driving: keys act only through key repeat (see below) |
-| `--mouse` | Full build only. Enable pointer steering, clickable controls and a high-score keyboard. Off by default. |
+| `--mouse` | Enable pointer steering, clickable controls and a high-score keyboard. Off by default. |
 | `--fullscreen` | Start in full screen |
 | `--keys NAME=CODE,...` | Key bindings while driving (the launcher's Game settings > Controls; names in `src/keybind.c`) |
 | `--amiga LIST` | Amiga features: `all`, or any of `intro,menu,dashboards,music,projection,sky,cliffs,traffic,cops,wide-roads,signs` |
@@ -149,7 +142,7 @@ Change driving keys under **Game settings → Controls** in the launcher.
 
 ### Mouse controls
 
-In the full package, open **Game settings → Controls**, check **Mouse controls** and click **Apply**.
+Open **Game settings → Controls**, check **Mouse controls** and click **Apply**.
 The launcher remembers the choice for both PC and Amiga. To enable it for one run from a
 PowerShell window, run `.\testdrive-enhanced.exe --mouse`. Keyboard and gamepad controls remain available.
 

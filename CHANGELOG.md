@@ -31,21 +31,21 @@ Thanks to [pillowcloud](https://github.com/kylofon/testdrive-enhanced/pull/4) fo
 ### Amiga features
 
 - Fixed **Amiga traffic speed** for vehicles going your way. Car types now start at different speeds, the RX-7 travels faster after the first speed sign and the truck slows down on wide roads.
-- The full launcher puts both presets, game rules and all 11 Amiga features on one tab. **All features** selects the entire set from a mixed selection. Click it again to clear the set.
+- The launcher puts both presets, game rules and all 11 Amiga features on one tab. **All features** selects the entire set from a mixed selection. Click it again to clear the set.
 - Switch between **Version and Amiga**, **Graphics** and **Controls** without losing edits. **Apply** saves all tabs together. **Cancel** or Esc discards the edits.
 - The **Amiga wide roads** description now explains where the extra passing lane appears.
 
 ### Optional mouse controls
 
-- The full Windows package adds one-button driving, clickable dashboard controls, navigation in both menu styles and an on-screen keyboard for high scores. Enable **Mouse controls** in **Game settings → Controls** or use `--mouse`. The default controls stay the same.
+- Optional mouse controls add one-button driving, clickable dashboard controls, navigation in both menu styles and an on-screen keyboard for high scores. Enable **Mouse controls** in **Game settings → Controls** or use `--mouse`. The default controls stay the same.
 - Leaving the game area, losing focus or overflowing the input queue clears pending clicks and shifts. An uninterrupted double-click on the road still pauses the drive.
 
 ### Builds and compatibility
 
-- Both Windows packages include SDL3 in the game executable. You can run the game without a separate `SDL3.dll`. Keep the original launcher's DLLs if you still use it.
-- The full launcher shows **OptiDrive v1.2.0-r1** in About. The game-only ZIP works with the original Test Drive Enhanced v1.2.0 launcher and omits mouse controls.
+- One Windows x64 ZIP includes both the launcher and the game. Open `Test Drive Enhanced.exe` for the launcher or run `testdrive-enhanced.exe` directly.
+- The launcher shows **OptiDrive v1.2.0-r1** in About. The game includes SDL3, so you no longer need a separate `SDL3.dll`.
 - Added `make rebuild` and lowercase run options, and fixed an Apple Silicon linker warning.
-- Cleared two Clang warnings in the Amiga simulation and PC speaker timer. Both Windows game executables remained byte-identical across this cleanup.
+- Cleared two Clang warnings in the Amiga simulation and PC speaker timer. The cleanup left the compiled Windows game unchanged.
 
 Thanks to [Felipe dos Santos](https://github.com/felipe-dos-santos81) for the [original Makefile](https://github.com/kylofon/testdrive-enhanced/pull/1) and the [mouse controls, score keyboard and build improvements](https://github.com/felipe-dos-santos81/testdrive-enhanced/tree/903269eae9fb7368ef0449b84cc165ed7f48c2b1) adapted here. Four of the original mouse commits credit Claude Fable 5.1 as coauthor.
 
