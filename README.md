@@ -12,9 +12,9 @@ OptiDrive is an independent fork of [Krzysztof Kania’s Test Drive Enhanced v1.
 
 ### Download and install
 
-Until **v1.2.0-r1** is published, follow the [build instructions](#build) to run OptiDrive from source. When it is available, download `OptiDrive-unofficial-v1.2.0-r1-win64.zip` and its `.zip.sha256` file from the same **v1.2.0-r1** entry on [OptiDrive Releases](https://github.com/OptiBunny/OptiDrive/releases). The earlier RC1 used the same ZIP name for a build without the launcher.
+Choose a build on [OptiDrive Releases](https://github.com/OptiBunny/OptiDrive/releases). Download `OptiDrive-v1.2.0-r1-win64.zip` and `OptiDrive-v1.2.0-r1-win64.zip.sha256` from the same release. The release tag identifies the candidate even when the filenames match. You can also [build from source](#build).
 
-In PowerShell, run `Get-FileHash -Algorithm SHA256 .\OptiDrive-unofficial-v1.2.0-r1-win64.zip` and compare the hash with the one in the checksum file before extracting.
+In PowerShell, run `Get-FileHash -Algorithm SHA256 .\OptiDrive-v1.2.0-r1-win64.zip` and compare the hash with the one in the checksum file before extracting.
 
 1. Extract the entire ZIP into a new writable folder of your choice. Open the extracted folder containing `INSTALL.txt`.
 2. Copy your complete DOS game folder beside the programs and name it `Game`. Check that `Game\TDEGA.EXE` is one level below the programs. For Amiga play, put your `.adf` file in `Game Amiga` or choose its location in the launcher.
