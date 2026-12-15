@@ -50,12 +50,14 @@ Open **Game settings** and switch tabs with a click, Ctrl+Tab or Ctrl+Shift+Tab.
 
 ### Game rules
 
-Choose **DOS** or **Amiga** to set how you score, what qualifies you for the next stage and which high scores you see. Both use the driving simulation and clock from Test Drive Enhanced. Qualifying at a gas station earns two extra lives under either ruleset.
+Choose **DOS** or **Amiga** to set how you score, what qualifies you for the next stage and which high scores you see. Both use the driving simulation and clock from Test Drive Enhanced.
+
+At each of the four gas stations, qualifying lets you continue and earns you two extra lives. The final stage ends at the dealership. Your score counts without another qualification check.
 
 | Rules | Scoring and qualification | High scores |
 | --- | --- | --- |
 | DOS | Original DOS scoring. Average at least 50 mph at each stop. | `SCORES` keeps your existing DOS scores. |
-| Amiga | The Amiga disk supplies the scoring formula and time limits. Finish at or before the limit for each stage. | `SCORES.AMG` starts as a separate table. |
+| Amiga | The Amiga disk supplies the scoring formula and time limits. Reach each gas station at or before its time limit. | `SCORES.AMG` starts as a separate table. |
 
 **Try Amiga graphics with DOS scoring.** Choose **Amiga** first, then set **Game rules** to **DOS** and click **Apply**. Selecting a preset sets its matching rules again. Changing an individual feature leaves your rules alone.
 
