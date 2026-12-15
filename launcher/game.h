@@ -20,12 +20,13 @@ wxString MissingGameFile(const wxString& dir);
 wxString FindAmigaDisk(const wxString& path);
 
 // The Amiga features (testdrive-enhanced --amiga), in the order of the launcher's checkboxes.
+enum class FeatureGroup { Presentation, Road, Picture };
 struct AmigaFeature {
     const char* name;      // on the command line
     const char* setting;   // in settings.ini
     const char* label;
     const char* tip;
-    bool look;             // only changes how the game looks: on the launcher's Graphics page
+    FeatureGroup group;
 };
 extern const AmigaFeature AMIGA_FEATURES[];
 extern const int AMIGA_FEATURE_COUNT;

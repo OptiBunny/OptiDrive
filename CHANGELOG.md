@@ -5,6 +5,7 @@
 ### Changes since RC1
 
 - Both score tables keep the previous save if writing, closing or replacing the new file fails. The score screen shows **SCORE NOT SAVED** and you can keep playing. Each row needs its own valid checksum. If an existing table cannot be read, the game shows **TABLE UNAVAILABLE** and skips saving.
+- After repeated interruptions, leftover temporary files no longer block new high scores from being saved. The game leaves those files untouched.
 - If a checksum is missing or split across lines, the game keeps the valid scores below it. If damage makes the rows ambiguous, it leaves the file untouched.
 - Windows accepts game folders with Unicode names. The updated launcher resolves relative paths and keeps a trailing separator from swallowing later options such as `--rules`.
 - A folder named `TD` no longer hides a valid Amiga disk image. Blank lines in `CARS.TXT` are ignored, and the final car name stays intact without a trailing newline.
@@ -15,7 +16,7 @@
 
 ### Game rules and high scores
 
-- Choose **PC** or **Amiga** in **Game settings → Version** to select matching rules. You can override **Game rules** before clicking **Apply**, or pass `--rules dos` or `--rules amiga` on the command line.
+- Choose **PC** or **Amiga** in **Game settings → Version and Amiga** to select matching rules. You can override **Game rules** before clicking **Apply**, or pass `--rules dos` or `--rules amiga` on the command line.
 - DOS keeps the original scoring and requires a 50 mph average at each stop. Amiga uses the scoring formula and stage time limits from the Amiga disk. Both use the Enhanced driving clock and award two extra lives at a qualifying stop.
 - DOS keeps existing scores in `SCORES`. Amiga saves to `SCORES.AMG` in the same DOS game folder. Changing the menus or graphics alone leaves the score table unchanged. Cancelling name entry leaves both files untouched.
 
@@ -30,19 +31,21 @@ Thanks to [pillowcloud](https://github.com/kylofon/testdrive-enhanced/pull/4) fo
 ### Amiga features
 
 - Fixed **Amiga traffic speed** for vehicles going your way. Car types now start at different speeds, the RX-7 travels faster after the first speed sign and the truck slows down on wide roads.
-- In the full launcher, **All features on this page** selects all seven options when only some are checked. Click it again to clear them. The four picture settings stay independent under **Graphics**.
+- The launcher puts both presets, game rules and all 11 Amiga features on one tab. **All features** selects the entire set from a mixed selection. Click it again to clear the set.
+- Switch between **Version and Amiga**, **Graphics** and **Controls** without losing edits. **Apply** saves all tabs together. **Cancel** or Esc discards the edits.
 - The **Amiga wide roads** description now explains where the extra passing lane appears.
 
 ### Optional mouse controls
 
-- The full Windows package adds one-button driving, clickable dashboard controls, navigation in both menu styles and an on-screen keyboard for high scores. Enable **Mouse controls** in **Game settings → Options** or use `--mouse`. The default controls stay the same.
+- Optional mouse controls add one-button driving, clickable dashboard controls, navigation in both menu styles and an on-screen keyboard for high scores. Enable **Mouse controls** in **Game settings → Controls** or use `--mouse`. The default controls stay the same.
 - Leaving the game area, losing focus or overflowing the input queue clears pending clicks and shifts. An uninterrupted double-click on the road still pauses the drive.
 
 ### Builds and compatibility
 
-- The full launcher shows **OptiDrive v1.2.0-r1** in About. The game-only ZIP works with the original Test Drive Enhanced v1.2.0 launcher and omits mouse controls.
+- One Windows x64 ZIP includes both the launcher and the game. Open `Test Drive Enhanced.exe` for the launcher or run `testdrive-enhanced.exe` directly.
+- The launcher shows **OptiDrive v1.2.0-r1** in About. The game includes SDL3, so you no longer need a separate `SDL3.dll`.
 - Added `make rebuild` and lowercase run options, and fixed an Apple Silicon linker warning.
-- Cleared two Clang warnings in the Amiga simulation and PC speaker timer. Both Windows game executables remained byte-identical across this cleanup.
+- Cleared two Clang warnings in the Amiga simulation and PC speaker timer. The cleanup left the compiled Windows game unchanged.
 
 Thanks to [Felipe dos Santos](https://github.com/felipe-dos-santos81) for the [original Makefile](https://github.com/kylofon/testdrive-enhanced/pull/1) and the [mouse controls, score keyboard and build improvements](https://github.com/felipe-dos-santos81/testdrive-enhanced/tree/903269eae9fb7368ef0449b84cc165ed7f48c2b1) adapted here. Four of the original mouse commits credit Claude Fable 5.1 as coauthor.
 

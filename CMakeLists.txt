@@ -4,7 +4,19 @@ project(testdrive_enhanced C)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
-find_package(SDL3 REQUIRED CONFIG)
+option(TDE_STATIC_SDL "Link SDL3 into the game executable" ${WIN32})
+if(TDE_STATIC_SDL)
+    find_package(SDL3 QUIET CONFIG COMPONENTS SDL3-static)
+    if(NOT SDL3_FOUND OR NOT TARGET SDL3::SDL3-static)
+        message(FATAL_ERROR
+            "Static SDL3 is required. Set SDL3_DIR to the directory containing SDL3Config.cmake "
+            "for a static SDK, or configure with -DTDE_STATIC_SDL=OFF to use the SDK default.")
+    endif()
+    set(TDE_SDL_TARGET SDL3::SDL3-static)
+else()
+    find_package(SDL3 REQUIRED CONFIG)
+    set(TDE_SDL_TARGET SDL3::SDL3)
+endif()
 
 file(GLOB_RECURSE TD_SOURCES CONFIGURE_DEPENDS src/*.c)
 file(GLOB_RECURSE TD_ENHANCED_SOURCES CONFIGURE_DEPENDS src/enhanced/*.c)
@@ -14,7 +26,7 @@ file(GLOB_RECURSE TD_AMIGA_SOURCES CONFIGURE_DEPENDS src/amiga/*.c)
 
 add_executable(testdrive-enhanced ${TD_SOURCES})
 target_include_directories(testdrive-enhanced PRIVATE src)
-target_link_libraries(testdrive-enhanced PRIVATE SDL3::SDL3)
+target_link_libraries(testdrive-enhanced PRIVATE ${TDE_SDL_TARGET})
 
 if(MSVC)
     target_compile_options(testdrive-enhanced PRIVATE /W3)
@@ -30,7 +42,8 @@ else()
         "-include;${CMAKE_CURRENT_SOURCE_DIR}/src/amiga/anames.h;-O2")
 endif()
 
-if(WIN32)
+get_target_property(TDE_SDL_TYPE ${TDE_SDL_TARGET} TYPE)
+if(WIN32 AND TDE_SDL_TYPE STREQUAL "SHARED_LIBRARY")
     add_custom_command(TARGET testdrive-enhanced POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_RUNTIME_DLLS:testdrive-enhanced> $<TARGET_FILE_DIR:testdrive-enhanced>
         COMMAND_EXPAND_LISTS)

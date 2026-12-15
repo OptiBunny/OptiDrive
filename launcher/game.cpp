@@ -11,28 +11,33 @@
 #include <vector>
 
 const AmigaFeature AMIGA_FEATURES[] = {
-    {"intro", "AmigaIntro", "Amiga &intro", "The Amiga title sequence instead of the DOS one.", false},
-    {"menu", "AmigaMenu", "Amiga &menu", "The Amiga car selection, showroom, gas station and play-again menu.", false},
-    {"dashboards", "AmigaDashboards", "Amiga das&hboards",
+    {"intro", "AmigaIntro", "&Intro", "The Amiga title sequence instead of the DOS one.", FeatureGroup::Presentation},
+    {"menu", "AmigaMenu", "&Menus and stations",
+     "The Amiga car selection, showroom, gas station and play-again menu.", FeatureGroup::Presentation},
+    {"dashboards", "AmigaDashboards", "Das&hboards",
      "The Amiga cockpits: each car's dashboard, gauges, steering wheel and gear knob, with the roof, the window "
-     "post, the hood and the mirror; the road fills the screen above them.", true},
-    {"music", "AmigaMusic", "Amiga m&usic", "The Amiga songs, on an emulated Paula, instead of the PC speaker's.", false},
-    {"projection", "AmigaProjection", "Amiga &projection",
-     "The road's shape as the Amiga draws it: gentler bends and crests, turning up to 90 degrees.", true},
-    {"sky", "AmigaSky", "Amiga s&ky", "The Amiga's blue sky with drifting clouds instead of the mountains.", true},
-    {"cliffs", "AmigaCliffs", "Amiga &cliffs", "The Amiga's brown rock face.", true},
-    {"traffic", "AmigaTraffic", "Amiga &traffic speed",
+     "post, the hood and the mirror; the road fills the screen above them.", FeatureGroup::Picture},
+    {"music", "AmigaMusic", "M&usic",
+     "The Amiga songs, on an emulated Paula, instead of the PC speaker's.", FeatureGroup::Presentation},
+    {"projection", "AmigaProjection", "Road pro&jection",
+     "The road's shape as the Amiga draws it: gentler bends and crests, turning up to 90 degrees.",
+     FeatureGroup::Picture},
+    {"sky", "AmigaSky", "S&ky",
+     "The Amiga's blue sky with drifting clouds instead of the mountains.", FeatureGroup::Picture},
+    {"cliffs", "AmigaCliffs", "Cli&ffs", "The Amiga's brown rock face.", FeatureGroup::Picture},
+    {"traffic", "AmigaTraffic", "&Traffic speed",
      "Cars start at different speeds. After the first sign they follow the speed limit, with the RX-7 a quarter "
-     "faster in your direction. Some traffic slows in the outer lane on wide roads.", false},
-    {"cops", "AmigaCops", "Amiga c&ops",
+     "faster in your direction. Some traffic slows in the outer lane on wide roads.", FeatureGroup::Road},
+    {"cops", "AmigaCops", "P&olice",
      "The Amiga police: a radar trap goes off at more than 15 mph over the limit, and the patrol car comes from "
      "further back at a steady 108 mph or more, tails you, passes you and stops you, but never near the end of a "
-     "stage.", false},
-    {"wide-roads", "AmigaWideRoads", "Amiga &wide roads",
-     "Parts of the first two stages widen to two lanes in your direction. Dashed lines mark the passing lane.", false},
-    {"signs", "AmigaSigns", "Amiga road &signs",
+     "stage.", FeatureGroup::Road},
+    {"wide-roads", "AmigaWideRoads", "&Wide roads",
+     "Parts of the first two stages widen to two lanes in your direction. Dashed lines mark the passing lane.",
+     FeatureGroup::Road},
+    {"signs", "AmigaSigns", "Road &signs",
      "The Amiga's road signs and poles, with its speed limits of 30, 55 and 65 mph and the passing-lane and "
-     "merge signs.", false},
+     "merge signs.", FeatureGroup::Road},
 };
 const int AMIGA_FEATURE_COUNT = static_cast<int>(sizeof AMIGA_FEATURES / sizeof AMIGA_FEATURES[0]);
 

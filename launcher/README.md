@@ -1,10 +1,10 @@
 # OptiDrive launcher
 
-The [full Windows package](../README.md#how-to-play-on-windows) keeps the original filename `Test Drive Enhanced.exe`. Check **About** for **OptiDrive v1.2.0-r1**. The launcher uses [wxWidgets](https://www.wxwidgets.org/) 3.2 and starts `testdrive-enhanced.exe` with your chosen options.
+The [Windows package](../README.md#how-to-play-on-windows) keeps the original filename `Test Drive Enhanced.exe`. Check **About** for **OptiDrive v1.2.0-r1**. The launcher uses [wxWidgets](https://www.wxwidgets.org/) 3.2 and starts `testdrive-enhanced.exe` with your chosen options.
 
 ## The window
 
-The window shows only the game files:
+The main screen shows the game files and launch controls.
 
 * **Game files**
   * **Folder:** the DOS game's files (default `Game` beside the launcher). Always needed.
@@ -14,44 +14,30 @@ The window shows only the game files:
   * The line below says what was found or what is missing. **Play** stays greyed out until the files are there.
 * **Play** starts the game; the launcher stays open.
 
-The main page and the settings pages are the same width (520 DIP, as in the other game launchers); only Key
-bindings, with its two columns, is wider (780 DIP). The window's height follows the page.
+## Game settings
 
-## Menus
+Use **Game settings** on the main screen or choose a tab from the **Game settings** menu. Switch tabs at any time with a click, Ctrl+Tab or Ctrl+Shift+Tab. **Apply** saves all three tabs and returns to the main screen. **Cancel** or Esc discards edits across all tabs. Closing the launcher without applying also discards pending edits.
 
-* **File:** **Preferences** (**Always on top** keeps the launcher above other windows) and **Exit**.
-* **Game settings:** each item is a page shown in the window in place of the main one, with **Apply** (keeps the
-  changes, saves them and goes back) and **Cancel** (or Esc: goes back without changing anything). The items are
-  greyed out while a page is open.
-  * **Version** selects **PC** or **Amiga** and sets **Game rules** to **DOS** or **Amiga** respectively.
-    Change **Game rules** on the same page to choose scoring, qualification and high scores independently of
-    the menus and graphics. DOS keeps the existing `SCORES` file. Amiga uses `SCORES.AMG`.
-  * **Options** includes **Original keyboard handling** (`--bios-keys`) and **Mouse controls** (`--mouse`).
-    Mouse controls are off by default. Turn them on and click **Apply** to steer with the pointer and use the
-    left mouse button for driving, menus and high-score entry. The launcher remembers this choice for both
-    PC and Amiga.
-  * **Graphics:**
-    * **Window:** **Window size** (`--scale`) and **Start in full screen** (`--fullscreen`; Alt+Enter switches).
-    * **Picture:** **Resolution** (`--res-scale`, 320 x 200 to 2560 x 1600, default 1280 x 800), **Sprite detail**
-      (`--sprite-detail`: maximum or by distance) and **Frame rate** (`--frame-rate`, default 60, 0 = as fast as
-      possible).
-    * **Amiga version** (greyed out unless the version is Amiga): the Amiga features that only change the
-      picture, **Amiga dashboards**, **projection**, **sky** and **cliffs** (`--amiga`).
-    * **Default** puts everything on the page back.
-  * **Amiga features** becomes available after you apply the Amiga version. **All features on this page** checks
-    all seven if any are off. Click it again to clear them. The seven are **Amiga intro**, **menu**, **music**, **traffic speed**, **cops**,
-    **wide roads** and **road signs**. **Amiga menu** selects the showroom, gas station and replay menu together.
-    **Amiga wide roads** adds a passing lane in your direction on parts of the first two stages.
-    **Amiga traffic speed** gives each car type its own starting speed. After the first sign the RX-7 runs
-    faster than the limit in your direction. The truck slows down on wide sections.
-    The other four options are under **Graphics**. Point at an option for a description.
-  * **Key bindings:** the driving and game keys, in two groups. Click a key and press the new one ("Press new
-    key"; Shift, Ctrl or Alt can be held with it, Esc cancels, **No key** leaves the action without one). Keys are
-    the keyboard's places, whatever its layout. A key already used by another action can be moved, leaving that
-    one without a key. **Default** puts every key back. The game gets the changed keys with `--keys` and applies
-    them while driving; the menus and the name entry keep the game's own keys. The keypad, Home / PgUp / End /
-    PgDn, Esc, Enter and Alt+Enter keep their jobs.
-* **About:** version, author and links.
+### Version and Amiga
+
+- **PC** sets DOS rules and turns off Amiga features. The disabled boxes show your saved choices. **Amiga** sets Amiga rules and restores those choices. All 11 features start selected on a fresh setup. Switching presets leaves graphics quality, controls and key bindings alone.
+- **Game rules** overrides the preset for scoring, qualification and high scores. DOS requires a 50 mph average at each stop and uses the existing `SCORES` file. Amiga uses stage time limits and `SCORES.AMG`.
+- **All features** selects every Amiga option when only some are checked. Click it again to clear them. Changing the features leaves **Game rules** alone.
+- **Menus and sound** covers the intro, menus and music. **Menus and stations** changes the showroom, gas station and replay menu together.
+- **Driving** covers traffic speeds, police, wide roads and signs. Wide roads add a passing lane on parts of the first two stages.
+- **Graphics** in the Amiga features group changes the dashboards, road projection, sky and cliffs. Point at any checkbox for details.
+
+### Graphics
+
+Change the window size and startup fullscreen setting, or adjust the resolution, sprite detail and frame rate. **Reset graphics** restores the display defaults and leaves the Amiga selections alone. Alt+Enter toggles fullscreen during play.
+
+### Controls
+
+**Mouse controls** and **Original keyboard handling** are optional. Both start off. Click a key to edit a binding, then press the new key or choose **No key**. Esc cancels key capture. When a key is already in use, the launcher asks before moving it. **Reset keys** restores the default bindings. The fixed shortcuts, menus and name entry keep their own keys.
+
+## Other menus
+
+**File** contains **Preferences** and **Exit**. In Preferences, **Always on top** keeps the launcher above other windows. **About** shows the version, author and links.
 
 On Windows, OptiDrive and Test Drive Enhanced share `%APPDATA%\Test Drive Enhanced\settings.ini`. Close both
 launchers before backing up or restoring this file. On Linux, settings live in `~/.config/test-drive-enhanced`
@@ -64,14 +50,13 @@ Debian and Ubuntu: `libwxgtk3.2-dev`). The main build makes it beside `testdrive
 found (`-DTDE_LAUNCHER=OFF` leaves it out). It also builds on its own (`cmake -S launcher -B launcher/build -G
 Ninja`); then choose the program in the window or copy the launcher next to it.
 
-The full Windows ZIP links wxWidgets statically and includes the game's `SDL3.dll`. When building against shared
-wxWidgets libraries on Windows, keep the DLLs copied by `copy_dlls.cmake` beside the launcher.
+In the Windows ZIP, the launcher links wxWidgets statically and the game links SDL3 statically.
+If you build against shared wxWidgets libraries on Windows, keep the DLLs copied by `copy_dlls.cmake` beside the launcher.
 
 ## Files
 
 * `app.cpp`: the wxWidgets application.
-* `launcher.h`, `launcher.cpp`: the window, its menus, the Game settings pages (Version, Options, Graphics,
-  Amiga features, Key bindings), Preferences and About.
+* `launcher.h`, `launcher.cpp`: the window, its menus, the three Game settings tabs, Preferences and About.
 * `game.h`, `game.cpp`: the file checks, the Amiga features' list and starting the game.
 * `keys.h`, `keys.cpp`: the keys that can be changed, their names and the "Press new key" prompt (the game's own
   list is `src/keybind.c`).
