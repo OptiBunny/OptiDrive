@@ -10,23 +10,22 @@ OptiDrive groups those options on one tab, lets you choose the scoring rules sep
 
 ## How to play on Windows
 
-**You need your own DOS EGA copy of Test Drive (Accolade, 1987).** Keep the complete game folder, including `TDEGA.EXE`, `CARS.TXT`, `TDSND.SND`, the `.PES` archives and the `.BIN` and `.SS` car files. You also need an Amiga disk image if you use Amiga features or rules. The download contains neither game’s data.
+You’ll need your own **DOS EGA copy of Test Drive** (Accolade, 1987). The original game files aren’t included.
 
-### Download and install
+### Download and unzip
 
-1. On [OptiDrive Releases](https://github.com/OptiBunny/OptiDrive/releases), download `OptiDrive-v1.2.0-r1-win64.zip` and its `.zip.sha256` checksum from the **same release**. Different builds can have the same filename.
-2. In PowerShell, run `Get-FileHash -Algorithm SHA256 .\OptiDrive-v1.2.0-r1-win64.zip` in the download folder. Compare the hash with the one in the checksum file before extracting.
-3. Right-click the ZIP and choose **Extract All**. Pick a new folder you can write to. Keep all the extracted files together.
+1. Download `OptiDrive-v1.2.0-r1-win64.zip` from [OptiDrive Releases](https://github.com/OptiBunny/OptiDrive/releases).
+2. Right-click the ZIP and choose **Extract All**. Choose a new folder you can write to and click **Extract**.
 
 ### Where to put your game files
 
-In File Explorer, open the extracted folder that contains `INSTALL.txt` (shown as `INSTALL` if Windows hides file extensions). **This is your OptiDrive folder.**
+Open the extracted folder containing `INSTALL.txt` (sometimes shown as `INSTALL`). This is your OptiDrive folder.
 
-1. **Create a folder named `Game`** next to `INSTALL.txt`.
-2. **Copy your DOS files.** Open your original DOS Test Drive folder. Press Ctrl+A to select everything inside, then Ctrl+C to copy. Open `Game` and press Ctrl+V to paste.
-3. **Check the copy.** You should see `TDEGA.EXE` (or `TDEGA`) directly inside `Game`. If you have to open another folder to find it, copy that folder’s contents directly into `Game`.
+1. Create a folder named `Game` next to `INSTALL.txt`.
+2. Copy everything **inside** your original DOS Test Drive folder into `Game`.
+3. Open `Game`. You should see `TDEGA.EXE` (or `TDEGA`) right away. If it’s inside another folder, copy that folder’s contents into `Game`.
 
-**Optional Amiga disk.** Skip this step for DOS only. For Amiga features or rules, go back to your OptiDrive folder and create a second folder named `Game Amiga` beside `Game`. Put your `.adf` file in `Game Amiga` or select it in the launcher.
+**Optional Amiga disk.** For Amiga features or rules, create `Game Amiga` beside `Game` and put your `.adf` file there. You can also select the disk in the launcher.
 
 ### Which program do I open?
 
@@ -37,9 +36,9 @@ Both programs are in your OptiDrive folder. If Windows hides `.exe`, look for th
 | `Test Drive Enhanced.exe` (spaces) | **Double-click this one** to open the launcher. |
 | `testdrive-enhanced.exe` (hyphen) | Leave it where it is. The launcher runs it when you click **Play**. |
 
-In the launcher, **About** should show **OptiDrive v1.2.0-r1**. Open **Game settings**, choose **PC** or **Amiga**, then click **Apply** and **Play**.
+Open **Game settings**, choose **PC** or **Amiga**, then click **Apply** and **Play**.
 
-**If Play is disabled**, check the message below the paths. **Folder** should contain `TDEGA.EXE`. **Program** should point to this copy of `testdrive-enhanced.exe`.
+**If Play is disabled**, read the message below the paths. **Program** should point to `testdrive-enhanced.exe` in your OptiDrive folder. **Folder** should contain the complete DOS game, including `TDEGA.EXE`, `CARS.TXT`, `TDSND.SND`, the `.PES` archives and the `.BIN` and `.SS` car files.
 
 The launcher saves [your settings](launcher/README.md#settings-and-backups) in `settings.ini` beside `Test Drive Enhanced.exe`. Each copy starts with its own defaults. To take your settings with you, close the launcher and move the whole folder.
 
@@ -101,15 +100,7 @@ Move the pointer to steer. Hold the left button on the road to accelerate. Hold 
 
 ## Run
 
-To leave the launcher settings alone, open PowerShell in the extracted folder and choose one command.
-
-```powershell
-.\testdrive-enhanced.exe --rules dos
-.\testdrive-enhanced.exe --amiga all --rules amiga
-.\testdrive-enhanced.exe --mouse --amiga all --rules dos
-```
-
-The last command uses all Amiga features, mouse controls and DOS scoring. See the [command-line reference](REFERENCE.md#command-line-options) for individual options and examples.
+To play with the DOS defaults, double-click `testdrive-enhanced.exe` (the one with the hyphen). This leaves your launcher settings alone. See the [technical reference](REFERENCE.md#command-line-options) for more options.
 
 ## Build
 
@@ -119,7 +110,7 @@ For the code layout, timing and porting conventions, see [the engine guide](ENGI
 
 ## Support
 
-When reporting a problem, include your OptiDrive version, the options you selected and the steps to reproduce it. Omit game files, disk images, scores and personal settings. Report sensitive issues [privately](SECURITY.md).
+Find your OptiDrive version in **About**. When reporting a problem, include the version, the options you selected and the steps to reproduce it. Omit game files, disk images, scores and personal settings. Report sensitive issues [privately](SECURITY.md).
 
 You can [support Krzysztof Kania’s work on Test Drive Enhanced](https://buymeacoffee.com/krzysztofkania).
 
