@@ -5,6 +5,7 @@
 ### Changes since RC1
 
 - Both score tables keep the previous save if writing, closing or replacing the new file fails. The score screen shows **SCORE NOT SAVED** and you can keep playing. Each row needs its own valid checksum. If an existing table cannot be read, the game shows **TABLE UNAVAILABLE** and skips saving.
+- After repeated interruptions, leftover temporary files no longer block new high scores from being saved. The game leaves those files untouched.
 - If a checksum is missing or split across lines, the game keeps the valid scores below it. If damage makes the rows ambiguous, it leaves the file untouched.
 - Windows accepts game folders with Unicode names. The updated launcher resolves relative paths and keeps a trailing separator from swallowing later options such as `--rules`.
 - A folder named `TD` no longer hides a valid Amiga disk image. Blank lines in `CARS.TXT` are ignored, and the final car name stays intact without a trailing newline.

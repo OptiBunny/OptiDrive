@@ -63,7 +63,7 @@ cmake -S . -B build -G Ninja -DCMAKE_C_COMPILER=gcc -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ```
 
-The Windows ZIPs use a static SDL3 build. To build the game this way, use an SDL3 SDK that provides `SDL3::SDL3-static`. Configure a fresh build directory with `-DTDE_STATIC_SDL=ON` and set `-DSDL3_DIR` to the directory containing its `SDL3Config.cmake`. The default build uses the SDK's preferred SDL3 library. The launcher uses wxWidgets separately.
+Fresh Windows builds link SDL3 into the game by default, so the Windows ZIPs need no separate SDL3 DLL. Use an SDK that provides `SDL3::SDL3-static`. If CMake cannot find it, set `-DSDL3_DIR` to the directory containing its `SDL3Config.cmake`. To use the SDK's preferred library, configure with `-DTDE_STATIC_SDL=OFF`. This is the default on other platforms. Existing build directories keep the cached setting. The launcher uses wxWidgets separately.
 
 A `Makefile` wraps the same commands if you prefer: `make build`, `make check`, `make run`,
 `make rebuild`, `make clean`, and `make syntax` to compile-check the sources without linking. `make help`
