@@ -1,68 +1,104 @@
-# OptiDrive launcher
+# Using the OptiDrive launcher
 
-The [Windows package](../README.md#how-to-play-on-windows) keeps the original filename `Test Drive Enhanced.exe`. Check **About** for **OptiDrive v1.2.0-r1**. The launcher uses [wxWidgets](https://www.wxwidgets.org/) 3.2 and starts `testdrive-enhanced.exe` with your chosen options.
+OptiDrive uses the launcher from Krzysztof Kania’s [Test Drive Enhanced](https://github.com/kylofon/testdrive-enhanced). The fork groups the settings into three tabs and lets you save them together.
 
-## The window
+Open **`Test Drive Enhanced.exe`**. Check **About** for **OptiDrive v1.2.0-r1**. The author and source links there refer to Kania’s original project. For a first installation, start with [Windows setup](../README.md#how-to-play-on-windows).
 
-The main screen shows the game files and launch controls.
+## Before you press Play
 
-* **Game files**
-  * **Folder:** the DOS game's files (default `Game` beside the launcher). Always needed.
-  * **Amiga disk** appears when the version or rules are Amiga. Choose the `.adf`, a folder holding it or a
-    folder with the disk's files (default `Game Amiga`). Amiga rules and Amiga features need this disk.
-  * **Program:** `testdrive-enhanced.exe` (default: beside the launcher).
-  * The line below says what was found or what is missing. **Play** stays greyed out until the files are there.
-* **Play** starts the game; the launcher stays open.
+| Field | What to select |
+| --- | --- |
+| Folder | Your complete DOS game folder. You should see `TDEGA.EXE` directly inside it. The default is `Game` beside the launcher. |
+| Program | The copy of `testdrive-enhanced.exe` that came with this launcher. Look for the hyphen. |
+| Amiga disk | Your `.adf` file, a folder containing it, or a folder of extracted Amiga files. The default is `Game Amiga` beside the launcher. |
+
+**Play** starts the game and leaves the launcher open. If the button is grey, read the message under the paths. The launcher checks for essential files. It cannot verify that every archive and car file is complete.
+
+The disk field appears when you choose the Amiga preset or Amiga rules. You need the disk whenever an Amiga feature or Amiga rules are active. With DOS rules and all Amiga features off, the field can remain visible without needing a disk.
 
 ## Game settings
 
-Use **Game settings** on the main screen or choose a tab from the **Game settings** menu. Switch tabs at any time with a click, Ctrl+Tab or Ctrl+Shift+Tab. **Apply** saves all three tabs and returns to the main screen. **Cancel** or Esc discards edits across all tabs. Closing the launcher without applying also discards pending edits.
+Click **Game settings** or open a tab from the **Game settings** menu. Click another tab to switch, or press Ctrl+Tab to move forward and Ctrl+Shift+Tab to move back. Your edits stay in place as you switch.
+
+- **Apply** saves all three tabs and returns to the main screen.
+- **Cancel** or Esc discards changes on all tabs. Closing the launcher without applying also discards pending edits.
 
 ### Version and Amiga
 
-- **PC** sets DOS rules and turns off Amiga features. The disabled boxes show your saved choices. **Amiga** sets Amiga rules and restores those choices. All 11 features start selected on a fresh setup. Switching presets leaves graphics quality, controls and key bindings alone.
-- **Game rules** overrides the preset for scoring, qualification and high scores. DOS requires a 50 mph average at each stop and uses the existing `SCORES` file. Amiga uses stage time limits and `SCORES.AMG`.
-- **All features** selects every Amiga option when only some are checked. Click it again to clear them. Changing the features leaves **Game rules** alone.
-- **Menus and sound** covers the intro, menus and music. **Menus and stations** changes the showroom, gas station and replay menu together.
-- **Driving** covers traffic speeds, police, wide roads and signs. Wide roads add a passing lane on parts of the first two stages.
-- **Graphics** in the Amiga features group changes the dashboards, road projection, sky and cliffs. Point at any checkbox for details.
+Choose a preset first, then adjust the rules and individual features.
+
+| Preset | Game rules | Amiga features |
+| --- | --- | --- |
+| PC | DOS | Off. The grey boxes remember your selections. |
+| Amiga | Amiga | Restores your selections. All 11 are selected on a fresh setup. |
+
+**All features** checks all 11 boxes if some or none are selected. Click it again to clear them. Neither preset changes the window size, rendering quality, mouse option or key bindings.
+
+| Group | Options | What changes |
+| --- | --- | --- |
+| Menus and sound | Intro, Menus and stations, Music | Title sequence, car selection, showroom, gas stations, replay and music |
+| Driving | Traffic speed, Police, Wide roads, Road signs | Traffic and police behaviour, passing lanes on parts of the first two stages, and signs |
+| Graphics | Dashboards, Road projection, Sky, Cliffs | Cockpit artwork, the shape of the road, sky and rock faces |
+
+Point at a checkbox for details. To change only the menus, choose **Amiga**, clear **All features** if necessary, select **Menus and stations**, then set **Game rules** to **DOS**. Click **Apply**.
+
+#### Game rules
+
+**Game rules** selects the scoring formula, the requirement for continuing at a stop and the high-score table. Both rulesets use the driving simulation and clock from Test Drive Enhanced.
+
+DOS requires an average of at least 50 mph. Amiga uses the stage time limit on the disk. You can use Amiga rules with the PC preset or DOS rules with Amiga features. Changing presets resets the rules to the preset’s default. [Compare the two rulesets](../README.md#game-rules).
 
 ### Graphics
 
-Change the window size and startup fullscreen setting, or adjust the resolution, sprite detail and frame rate. **Reset graphics** restores the display defaults and leaves the Amiga selections alone. Alt+Enter toggles fullscreen during play.
+**Window size** and **Start in full screen** control how the game opens. Press Alt+Enter to switch during play.
+
+| Picture setting | When to change it |
+| --- | --- |
+| Resolution | Lower it if driving stutters. The default is 1280×800. |
+| Sprite detail | Choose **Maximum** for the most detailed artwork at every distance, or **By distance** to use smaller sprites farther away. |
+| Frame rate | The default is 60 frames per second. Set it to 0 to draw as fast as the computer allows. |
+
+**Reset graphics** restores display defaults. Your Amiga artwork choices stay on the **Version and Amiga** tab.
 
 ### Controls
 
-**Mouse controls** and **Original keyboard handling** are optional. Both start off. Click a key to edit a binding, then press the new key or choose **No key**. Esc cancels key capture. When a key is already in use, the launcher asks before moving it. **Reset keys** restores the default bindings. The fixed shortcuts, menus and name entry keep their own keys.
+**Mouse controls** and **Original keyboard handling** both start off. By default, holding a driving key keeps it active. Original keyboard handling uses key repeat, as in the DOS game.
 
-## Other menus
+To rebind an action, click its key and press the new one. You can hold Shift, Ctrl or Alt with it. Choose **No key** to clear the binding. While the key prompt is open, Esc cancels that prompt. If another action already uses the key, the launcher asks before moving it.
 
-**File** contains **Preferences** and **Exit**. In Preferences, **Always on top** keeps the launcher above other windows. **About** shows the version, author and links.
+**Reset keys** restores the default bindings. The fixed shortcuts, menus and name editor keep their own keys. See [default controls](../README.md#controls).
 
-On Windows, OptiDrive and Test Drive Enhanced share `%APPDATA%\Test Drive Enhanced\settings.ini`. Close both
-launchers before backing up or restoring this file. On Linux, settings live in `~/.config/test-drive-enhanced`
-by default. Default paths follow the launcher when you move it. Check any custom paths before clicking **Play**.
+## Mouse controls
 
-## Building
+Turn on **Game settings → Controls → Mouse controls** and click **Apply**. The launcher remembers this for both presets. The game uses the pointer and left button.
 
-Needs CMake 3.24, a C++17 compiler and wxWidgets 3.2 (MSYS2 `mingw64`: `mingw-w64-x86_64-wxwidgets3.2-msw`;
-Debian and Ubuntu: `libwxgtk3.2-dev`). The main build makes it beside `testdrive-enhanced.exe` when wxWidgets is
-found (`-DTDE_LAUNCHER=OFF` leaves it out). It also builds on its own (`cmake -S launcher -B launcher/build -G
-Ninja`); then choose the program in the window or copy the launcher next to it.
+| Action | What to do |
+| --- | --- |
+| Steer | Move left or right of centre. Return to the middle or the button strip to stop steering. |
+| Accelerate | Hold the button on the road. Hold a left or right arrow to accelerate into a turn. |
+| Brake or shift | Hold **BRAKE**. Click the up or down arrow to shift one gear. **GBOX** toggles the gear display. |
+| Pause or continue | Double-click the road to pause. Click to resume or continue after a stop or crash. |
+| Sound or exit | Click **SND** to toggle sound. Hold **QUIT** for 0.6 seconds to leave a drive. |
+| Car selection and replay | Move up or down, then click to confirm. You can also click a replay choice directly. **BACK** returns where available. |
+| High-score entry | Type or click letters. **SPC** inserts a space. `<` and `>` move the cursor. **DEL** erases the previous character. **OK** saves the name and **CANCEL** discards it. |
 
-In the Windows ZIP, the launcher links wxWidgets statically and the game links SDL3 statically.
-If you build against shared wxWidgets libraries on Windows, keep the DLLs copied by `copy_dlls.cmake` beside the launcher.
+Moving outside the game picture releases the controls. At the high-score keyboard, use **CANCEL** to discard your entry. Esc does not cancel name entry.
 
-## Files
+## Settings and backups
 
-* `app.cpp`: the wxWidgets application.
-* `launcher.h`, `launcher.cpp`: the window, its menus, the three Game settings tabs, Preferences and About.
-* `game.h`, `game.cpp`: the file checks, the Amiga features' list and starting the game.
-* `keys.h`, `keys.cpp`: the keys that can be changed, their names and the "Press new key" prompt (the game's own
-  list is `src/keybind.c`).
-* `settings.h`, `settings.cpp`: `settings.ini`.
-* `icon.h`, `icon.cpp`: the app icon, a chequered flag drawn in code. `make_icon.py` (Pillow) writes the same
-  drawing to `app.ico` for Explorer.
-* `app.rc`, `app.manifest`, `app.ico`, `version.h`: icon, visual styles, DPI awareness, version info.
-* `copy_dlls.cmake`: the post-build DLL copy.
-* `CMakeLists.txt`: the build, standalone or from the main project.
+On Windows, OptiDrive and Test Drive Enhanced share `%APPDATA%\Test Drive Enhanced\settings.ini`. Close both launchers before backing up or restoring that file. On Linux, the default directory is `~/.config/test-drive-enhanced`. Default paths follow the launcher if you move it. Check custom paths after moving or switching installations.
+
+**File → Preferences → Always on top** keeps the launcher above other windows. To play without changing launcher settings, [start the game directly](../README.md#run).
+
+### Score messages
+
+Both score files live in your DOS game folder. Back up `SCORES` and `SCORES.AMG` before upgrading or restoring a table.
+
+| Message | What to do |
+| --- | --- |
+| **SCORE NOT SAVED** | The new entry is on screen only. Check that you can create and replace files in the DOS game folder. The previous save remains intact. |
+| **TABLE UNAVAILABLE** | The game could not read the file or tell the records apart. It skips saving. Check read access, close other programs using the file and keep a copy before restoring a backup. |
+
+## Building the launcher
+
+See [build instructions](../REFERENCE.md#building-the-launcher) for dependencies and commands. The [engine guide](../ENGINE.md#launcher) describes the source files.
