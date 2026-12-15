@@ -1,12 +1,30 @@
 # Original game files (not redistributable)
 /Game/
+/Game Amiga/
 /TestDrive/
+/Private/
+
+# Original files can also live in a custom folder with DOS or mixed-case names.
+*.[Aa][Dd][Ff]
+*.[Aa][Dd][Zz]
+*.[Pp][Ee][Ss]
+*.[Ss][Nn][Dd]
+*.[Ss][Ss]
+[Cc][Aa][Rr][Ss].[Tt][Xx][Tt]
+
+# Personal settings, high scores and any interrupted saves
+settings.ini
+HighScores
+[Ss][Cc][Oo][Rr][Ee][Ss]
+[Ss][Cc][Oo][Rr][Ee][Ss].[Aa][Mm][Gg]
+[Ss][Cc][Oo][Rr][Ee][Ss].tmp.[0-9]*
+[Ss][Cc][Oo][Rr][Ee][Ss].[Aa][Mm][Gg].tmp.[0-9]*
 
 # macOS
 .DS_Store
 
 # Build output and copied binaries
 build*/
-*.exe
+*.[Ee][Xx][Ee]
 *.dll
 *.log

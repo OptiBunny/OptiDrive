@@ -192,7 +192,7 @@ static FILE *open_game_file(const char *fname)
 {
     char *path = host_game_path(fname, false);
     if (!path) return NULL;
-    FILE *f = fopen(path, "rb");
+    FILE *f = host_fopen(path, "rb");
     host_free(path);
     return f;
 }

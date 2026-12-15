@@ -573,6 +573,13 @@ static void process_events(void)
             if (gamepad && SDL_GetGamepadID(gamepad) == ev.gdevice.which) {
                 SDL_CloseGamepad(gamepad);
                 gamepad = NULL;
+                /* Already connected pads won't send another ADDED event. */
+                SDL_JoystickID *ids = SDL_GetGamepads(NULL);
+                if (ids) {
+                    for (int i = 0; ids[i] && !gamepad; i++)
+                        if (ids[i] != ev.gdevice.which) gamepad = SDL_OpenGamepad(ids[i]);
+                    SDL_free(ids);
+                }
             }
             break;
         case SDL_EVENT_MOUSE_MOTION:
@@ -666,7 +673,7 @@ void host_speaker(u16 divisor, bool on)
 char *host_game_path(const char *name, bool create)
 {
     char *direct = NULL;
-    SDL_asprintf(&direct, "%s/%s", game_dir, name);
+    if (SDL_asprintf(&direct, "%s/%s", game_dir, name) < 0) return NULL;
     if (SDL_GetPathInfo(direct, NULL)) return direct;
 
     int count = 0;
@@ -688,6 +695,63 @@ char *host_game_path(const char *name, bool create)
 void host_free(void *p)
 {
     SDL_free(p);
+}
+
+FILE *host_fopen(const char *path, const char *mode)
+{
+#ifdef _WIN32
+    /* A narrow fopen() would interpret the UTF-8 path in the active code page. */
+    wchar_t *wide = (wchar_t *)SDL_iconv_string("UTF-16LE", "UTF-8", path, strlen(path) + 1);
+    if (!wide) return NULL;
+    wchar_t wmode[8];
+    size_t i = 0;
+    while (mode[i] && i + 1 < SDL_arraysize(wmode)) {
+        wmode[i] = (wchar_t)mode[i];
+        i++;
+    }
+    wmode[i] = 0;
+    FILE *f = mode[i] ? NULL : _wfopen(wide, wmode);
+    SDL_free(wide);
+    return f;
+#else
+    return fopen(path, mode);
+#endif
+}
+
+bool host_save_game_file(const char *name, const void *data, size_t size)
+{
+    char *path = host_game_path(name, true);
+    if (!path) return false;
+    /* Directory write access alone must not override a read-only score file. */
+    if (SDL_GetPathInfo(path, NULL)) {
+        FILE *old = host_fopen(path, "r+b");
+        if (!old || fclose(old) != 0) {
+            SDL_free(path);
+            return false;
+        }
+    }
+
+    /* Start each save with a fresh suffix. If two writers sample the same
+     * counter, exclusive creation lets the second one try a different name. */
+    const Uint64 first = SDL_GetPerformanceCounter();
+    bool ok = false;
+    for (int i = 0; i < 10; i++) {
+        char *tmp = NULL;
+        if (SDL_asprintf(&tmp, "%s.tmp.%" SDL_PRIu64, path, first + (Uint64)i) < 0) break;
+        FILE *f = host_fopen(tmp, "wbx");    /* never overwrite another writer's temporary file */
+        if (!f) {
+            SDL_free(tmp);
+            continue;
+        }
+        ok = fwrite(data, 1, size, f) == size && !ferror(f);
+        if (fclose(f) != 0) ok = false;
+        if (ok) ok = SDL_RenamePath(tmp, path);
+        if (!ok) SDL_RemovePath(tmp);
+        SDL_free(tmp);
+        break;
+    }
+    SDL_free(path);
+    return ok;
 }
 
 _Noreturn void host_fatal(const char *fmt, ...)

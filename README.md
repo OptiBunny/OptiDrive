@@ -97,9 +97,9 @@ The first command checks the DOS executable only. The next two start the DOS and
 | Option | Meaning |
 |---|---|
 | `--game-dir DIR` | Folder with the original game files (default `Game`) |
-| `--scale N` | Initial window size as a multiple of 320×240 (default 3) |
+| `--scale N` | Initial window size as a positive whole multiple of 320×240 (default 3) |
 | `--res-scale N` | Output resolution as a multiple of 320×200 (default 4 = 1280×800, range 1–8; lower it on slower CPUs) |
-| `--frame-rate FPS` | Drawing rate while driving (default 60, `0` = unpaced) |
+| `--frame-rate FPS` | Whole frames per second while driving (default 60, `0` = unpaced) |
 | `--sprite-detail max\|auto` | Sprite sizes: `max` (default) the most detailed sprite everywhere, `auto` chosen by distance |
 | `--bios-keys` | Original keyboard behaviour for driving: keys act only through key repeat (see below) |
 | `--mouse` | Full build only. Enable pointer steering, clickable controls and a high-score keyboard. Off by default. |
@@ -111,6 +111,8 @@ The first command checks the DOS executable only. The next two start the DOS and
 | `--check` | Verify `TDEGA.EXE` loads and exit, without opening a window |
 
 Alt+Enter toggles fullscreen. The window keeps the 4:3 aspect of a 200-line EGA monitor.
+
+Quote paths that contain spaces. If a folder name starts with two hyphens, use a full path or put `./` in front of it. For example, `--game-dir ./--racing --check` checks the DOS executable inside a folder named `--racing`.
 
 ## Launcher
 
@@ -185,7 +187,7 @@ Only the left button is used. Moving outside the game picture releases the contr
 * **Timing:** the gear-shift panel close delay and the windscreen crash animation keep the original 8 fps timing.
   The driving model is unchanged. For example, the brake does nothing while the tyres are skidding, as in the original.
 * **Removed:** copy protection, the TD.EXE launcher password, and Hercules / CGA modes.
-* **Missing SCORES:** starts with an empty table instead of exiting.
+* **High scores** start with an empty table if the file is missing. If the game cannot read an existing table, it leaves that file alone. Saving needs permission to write a temporary file in the DOS game folder and replace the old table.
 * **Extended-ASCII keys:** ignored instead of crashing.
 * **Key bindings:** the driving and game keys can be moved to others (`--keys`).
 

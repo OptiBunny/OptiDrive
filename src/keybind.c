@@ -1,7 +1,6 @@
 /* Key bindings: see keybind.h. */
 #include "keybind.h"
 
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -148,21 +147,21 @@ void kb_init(int v)
 bool kb_parse(const char *spec)
 {
     init_once();
-    char buf[1024];
-    snprintf(buf, sizeof buf, "%s", spec);
-    for (char *item = strtok(buf, ","); item; item = strtok(NULL, ",")) {
-        char *eq = strchr(item, '=');
-        if (!eq) return false;
-        *eq = 0;
+    for (;;) {
+        size_t len = strcspn(spec, "=,");
+        if (!len || spec[len] != '=') return false;
+        const char *value = spec + len + 1;
+        if (*value < '0' || *value > '9') return false;
         char *end;
-        unsigned long code = strtoul(eq + 1, &end, 0);
-        if (*end || (code & ~(unsigned long)(MODS | GREY | 0x7F))) return false;
+        unsigned long code = strtoul(value, &end, 0);
+        if ((*end && *end != ',') || (code & ~(unsigned long)(MODS | GREY | 0x7F))) return false;
         int i = 0;
-        while (i < KB_COUNT && strcmp(actions[i].name, item)) i++;
+        while (i < KB_COUNT && (strlen(actions[i].name) != len || strncmp(actions[i].name, spec, len))) i++;
         if (i == KB_COUNT) return false;
         bind(i, (u16)code);
+        if (!*end) return true;
+        spec = end + 1;
     }
-    return true;
 }
 
 void kb_set_active(bool on) { active = on; }
@@ -191,5 +190,19 @@ bool kb_held(KbAction a)
     const u16 key = active ? keys[a] : actions[a].def;
     const SDL_Scancode sc = active ? scs[a] : def_scs[a];
     if (sc == SDL_SCANCODE_UNKNOWN || !SDL_GetKeyboardState(NULL)[sc]) return false;
-    return (kb_mods(SDL_GetModState()) & key & MODS) == (key & MODS);
+    const u16 need = key & MODS, mods = kb_mods(SDL_GetModState());
+    if ((mods & need) != need) return false;
+    if (!active || mods == need) return true;
+
+    /* Extra modifiers are fine unless they select a more specific binding on this key.
+     * With W for accelerate and Shift+W for brake, reporting both would cancel the brake. */
+    for (int i = 0; i < KB_COUNT; i++) {
+        if (scs[i] != sc || !ours(i)) continue;
+        const u16 other = keys[i] & MODS;
+        /* The six driving controls are polled with extra modifiers allowed.
+         * Commands such as Pause only dispatch on an exact keydown match. */
+        if (i > KB_SHIFT_DOWN && other != mods) continue;
+        if (other != need && (other & need) == need && (mods & other) == other) return false;
+    }
+    return true;
 }

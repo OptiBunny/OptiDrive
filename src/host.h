@@ -1,6 +1,7 @@
 #pragma once
 /* Host services on top of SDL3: window/present, the 100.0404 Hz timer tick, BIOS-style keyboard,
  * gamepad, PC speaker audio, game file lookup and fatal errors. No game logic lives here. */
+#include <stdio.h>
 #include "types.h"
 
 #define PIT_HZ        1193182u
@@ -90,6 +91,9 @@ void host_speaker(u16 divisor, bool on);
  * (SDL_free it) or NULL if the file does not exist. For new files (SCORES) pass create = true. */
 char *host_game_path(const char *name, bool create);
 void  host_free(void *p);        /* frees memory returned by host functions (host_game_path) */
+FILE *host_fopen(const char *path, const char *mode);    /* SDL paths are UTF-8 */
+/* Replace a file only after writing and closing its complete replacement. */
+bool host_save_game_file(const char *name, const void *data, size_t size);
 
 /* ---- Errors: shows a message box, shuts down and exits with code 3 (like the original abort). */
 _Noreturn void host_fatal(const char *fmt, ...);

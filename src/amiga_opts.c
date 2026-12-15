@@ -2,7 +2,6 @@
 #include "amiga_opts.h"
 
 #include <stddef.h>
-#include <stdio.h>
 #include <string.h>
 
 AmigaOpts amiga;
@@ -39,19 +38,20 @@ static const struct { const char *name; size_t off; } NAMES[] = {
 
 bool amiga_parse(const char *list)
 {
-    char buf[512];
-    snprintf(buf, sizeof buf, "%s", list);
-    for (char *item = strtok(buf, ","); item; item = strtok(NULL, ",")) {
-        size_t i = 0;
-        if (!strcmp(item, "all")) {
-            for (i = 0; i < NNAMES; i++) *(bool *)((char *)&amiga + NAMES[i].off) = true;
-            continue;
+    for (;;) {
+        size_t len = strcspn(list, ",");
+        if (!len) return false;
+        if (len == 3 && !strncmp(list, "all", len)) {
+            for (size_t i = 0; i < NNAMES; i++) *(bool *)((char *)&amiga + NAMES[i].off) = true;
+        } else {
+            size_t i = 0;
+            while (i < NNAMES && (strlen(NAMES[i].name) != len || strncmp(NAMES[i].name, list, len))) i++;
+            if (i == NNAMES) return false;
+            *(bool *)((char *)&amiga + NAMES[i].off) = true;
         }
-        while (i < NNAMES && strcmp(NAMES[i].name, item)) i++;
-        if (i == NNAMES) return false;
-        *(bool *)((char *)&amiga + NAMES[i].off) = true;
+        if (!list[len]) return true;
+        list += len + 1;
     }
-    return true;
 }
 
 bool amiga_any(void)

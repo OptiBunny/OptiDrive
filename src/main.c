@@ -21,9 +21,13 @@
  *   --fullscreen start in full screen (Alt+Enter switches)
  *   --check     load and verify TDEGA.EXE, print a summary and exit (no window)
  */
+/* On Windows SDL converts the native wide command line to UTF-8. */
+#ifndef _WIN32
 #define SDL_MAIN_HANDLED
+#endif
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -47,6 +51,16 @@ static int usage(const char *prog)
     return 2;
 }
 
+static bool read_number(const char *text, int min_value, int max_value, int *out)
+{
+    if (*text < '0' || *text > '9') return false;
+    char *end;
+    long n = strtol(text, &end, 10);
+    if (*end || n < min_value || n > max_value) return false;
+    *out = (int)n;
+    return true;
+}
+
 int main(int argc, char **argv)
 {
     const char *dir = "Game";
@@ -55,14 +69,28 @@ int main(int argc, char **argv)
     kb_init(KB_DOS);
     for (int i = 1; i < argc; i++) {
         const char *a = argv[i], *v = i + 1 < argc ? argv[i + 1] : NULL;
+        /* Missing paths must not consume another option, particularly --check. */
+        if (v && (!*v || !strncmp(v, "--", 2))) v = NULL;
         if (!strcmp(a, "--game-dir") && v) { dir = v; i++; }
-        else if (!strcmp(a, "--scale") && v) { scale = atoi(v); i++; }
-        else if (!strcmp(a, "--res-scale") && v) { res_scale = atoi(v); i++; }
+        else if (!strcmp(a, "--scale") && v) {
+            if (!read_number(v, 1, INT_MAX / 320, &scale)) return usage(argv[0]);
+            i++;
+        }
+        else if (!strcmp(a, "--res-scale") && v) {
+            if (!read_number(v, 1, 8, &res_scale)) return usage(argv[0]);
+            i++;
+        }
         else if (!strcmp(a, "--fullscreen")) fullscreen = true;
         else if (!strcmp(a, "--mouse")) host_enable_mouse();
         else if (!strcmp(a, "--check")) check = true;
         else if (!strcmp(a, "--bios-keys")) host_set_held_keys(false);
-        else if (!strcmp(a, "--frame-rate") && v) { host_set_frame_rate(atoi(v)); rate_set = true; i++; }
+        else if (!strcmp(a, "--frame-rate") && v) {
+            int fps;
+            if (!read_number(v, 0, SDL_NS_PER_SECOND, &fps)) return usage(argv[0]);
+            host_set_frame_rate(fps);
+            rate_set = true;
+            i++;
+        }
         else if (!strcmp(a, "--sprite-detail") && v && !strcmp(v, "max")) { enh_sprite_detail_max = true; i++; }
         else if (!strcmp(a, "--sprite-detail") && v && !strcmp(v, "auto")) { enh_sprite_detail_max = false; i++; }
         else if (!strcmp(a, "--keys") && v) {
@@ -81,10 +109,15 @@ int main(int argc, char **argv)
         else return usage(argv[0]);
     }
 
-    char exe_path[1024];
-    snprintf(exe_path, sizeof exe_path, "%s/TDEGA.EXE", dir);
+    char *exe_path = NULL;
+    if (SDL_asprintf(&exe_path, "%s/TDEGA.EXE", dir) < 0) {
+        fprintf(stderr, "Cannot build the game path\n");
+        return 1;
+    }
     char err[256];
-    if (!mem_load_exe(exe_path, err, sizeof err)) {
+    bool loaded = mem_load_exe(exe_path, err, sizeof err);
+    SDL_free(exe_path);
+    if (!loaded) {
         fprintf(stderr, "%s\n", err);
         /* --check promises no window, and a modal box would wait for a click
            that a script cannot give. stderr already carries the reason. */

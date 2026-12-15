@@ -1,8 +1,10 @@
 /* game_flow: high-score table (SCORES) — port/spec/game_flow.md §4, FORMATS.md "SCORES". */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "flow.h"
+#include "../host.h"
 #include "../amiga_opts.h"
 #include "../platform/gfx.h"
 #include "../platform/input.h"
@@ -25,43 +27,106 @@ int high_scores(s32 new_score)
     memset(cars, 0, sizeof cars);
     memset(scores, 0, sizeof scores);
 
-    scores_load(names, scores, cars);
-    if (new_score > scores[7] &&
-        scores_enter_name(new_score, DSS(DS_g_selectedCar), names, scores, cars)) {
-        scores_save(names, scores, cars);
+    const char *notice = NULL;
+    if (!scores_load(names, scores, cars)) {
+        notice = "TABLE UNAVAILABLE";
+    } else if (new_score > scores[7] &&
+               scores_enter_name(new_score, DSS(DS_g_selectedCar), names, scores, cars)) {
+        if (!scores_save(names, scores, cars)) notice = "SCORE NOT SAVED";
     }
-    int r = scores_show(names, scores, cars);
+    int r = scores_show(names, scores, cars, notice);
     if (r == -1) r = credits_show();
     return r;
 }
 
+static bool score_number(const char *text, int base, s32 *value)
+{
+    char *end;
+    long long n = strtoll(text, &end, base);
+    if (end == text || n < INT32_MIN || n > INT32_MAX) return false;
+    if (end[strspn(end, " \t\r\n")] != 0) return false;
+    *value = (s32)n;
+    return true;
+}
+
+/* Read exactly one physical line, including the LF used by the checksum.
+ * A malformed line still occupies its place. Never parse its tail as a new record. */
+static bool score_line(FlowText *f, char *line, size_t capacity)
+{
+    if (f->pos >= f->len) return false;
+    const unsigned char *start = f->data + f->pos;
+    size_t remaining = f->len - f->pos;
+    const unsigned char *lf = memchr(start, '\n', remaining);
+    size_t size = lf ? (size_t)(lf - start) + 1 : remaining;
+    f->pos += size;
+    if (size >= capacity || memchr(start, 0, size)) size = 0;
+    memcpy(line, start, size);
+    line[size] = 0;
+    return true;
+}
+
 /* 0x1369 scores_load — game_flow.md §4 (verified against disassembly 0x1369-0x1481) */
-void scores_load(char *names, s32 *scores, char *cars)
+bool scores_load(char *names, s32 *scores, char *cars)
 {
     char line1[80], line2[80];
-    u16 crc_read = 0xFFFF;   /* TODO(verify): uninitialised stack word in the original if the first "%x" fails */
     int n = 0;
     FlowText f;
-    memset(line1, 0, sizeof line1);
-    memset(line2, 0, sizeof line2);
+    bool can_save = true;
 
     if (!flow_text_open(&f, score_file())) {
-        /* PORT: the original calls fatal("SCORE file open error"); the port starts from the padded
-         * default table below (the file is created by scores_save when a score qualifies). */
+        /* A first run starts with an empty table. Never replace a file we failed to read. */
+        char *path = host_game_path(score_file(), false);
+        if (path) {
+            host_free(path);
+            can_save = false;
+            fprintf(stderr, "Cannot read %s. High scores will not be saved.\n", score_file());
+        }
     } else {
-        do {
-            if (!flow_text_gets(line1, 0x3C, &f)) break;
-            flow_text_gets(line2, 0x3C, &f);
-            unsigned v;
-            if (sscanf(line2, "%x", &v) == 1) crc_read = (u16)v;
-            u16 crc = crc8_b8((const u8 *)line1, (int)strlen(line1), (u8)n);   /* seed = valid rows so far */
-            if (crc == crc_read) {
-                long sc = scores[n];
-                sscanf(line1, "%20c%20c%ld", names + n * 20, cars + n * 20, &sc);  /* %20c: no NUL */
-                scores[n] = (s32)sc;
-                n++;
+        size_t next_slot = 0;
+        bool missing_checksum = false;
+        while (n < 8 && score_line(&f, line1, sizeof line1)) {
+            size_t len = strlen(line1);
+            size_t checksum_pos = f.pos;
+            if (!score_line(&f, line2, sizeof line2)) break;
+            s32 crc, score;
+            if (len <= 40 || line1[len - 1] != '\n') {
+                /* A short row with its checksum uses a slot. A stray fragment
+                 * before a full row belongs to the preceding split checksum. */
+                if (strlen(line2) > 40) f.pos = checksum_pos;
+                else if (score_number(line2, 16, &crc)) next_slot++;
+                missing_checksum = false;
+                continue;
             }
-        } while (n < 8);
+            size_t slot = next_slot++;
+            if (strlen(line2) > 40 && score_number(line2 + 40, 10, &score)) {
+                /* Another apparent score row. Three in a row could also be
+                 * a damaged checksum that looks like data. Keep the file intact. */
+                if (missing_checksum) {
+                    can_save = false;
+                    break;
+                }
+                missing_checksum = true;
+                f.pos = checksum_pos;
+                continue;
+            }
+            missing_checksum = false;
+            if (strlen(line2) > 40 || !score_number(line2, 16, &crc) ||
+                !score_number(line1 + 40, 10, &score)) continue;
+            /* DOS counts accepted rows. After a damaged record, intact later rows
+             * can still carry the seed of their original slot in the saved table. */
+            if (crc != crc8_b8((const u8 *)line1, (int)len, (u8)n) &&
+                (slot == (size_t)n || slot >= 8 ||
+                 crc != crc8_b8((const u8 *)line1, (int)len, (u8)slot))) {
+                /* If another slot validates this record, alignment is uncertain.
+                 * Do not discard a potentially intact score on the next save. */
+                for (u8 seed = 0; seed < 8; seed++)
+                    if (crc == crc8_b8((const u8 *)line1, (int)len, seed)) can_save = false;
+                continue;
+            }
+            memcpy(names + n * 20, line1, 20);
+            memcpy(cars + n * 20, line1 + 20, 20);
+            scores[n++] = score;
+        }
         flow_text_close(&f);
     }
     for (; n < 8; n++) {
@@ -69,6 +134,7 @@ void scores_load(char *names, s32 *scores, char *cars)
         cars[n * 20]  = ' '; cars[n * 20 + 1]  = 0;
         scores[n] = 0;
     }
+    return can_save;
 }
 
 /* 0x1482 scores_enter_name — game_flow.md §4 (verified against disassembly 0x1482-0x162D) */
@@ -105,32 +171,32 @@ bool scores_enter_name(s32 score, int car, char *names, s32 *scores, char *cars)
 }
 
 /* 0x162E scores_save — game_flow.md §4 (verified) */
-void scores_save(char *names, s32 *scores, char *cars)
+bool scores_save(char *names, s32 *scores, char *cars)
 {
-    FILE *f = flow_fopen_game(score_file(), true, "wb");
-    if (!f) fatal("%s", DSTR(0x362));                     /* "SCORE file save error" */
+    /* Two fixed fields, a signed 32-bit score, the checksum and two CRLFs fit in 64 bytes. */
+    char data[8 * 64];
+    size_t used = 0;
     for (int i = 0; i < 8; i++) {
-        char line[80];
-        int len = snprintf(line, sizeof line, "%-20.20s%-20.20s%ld\n",
+        char *line = data + used;
+        int len = snprintf(line, sizeof data - used, "%-20.20s%-20.20s%ld\n",
                            names + i * 20, cars + i * 20, (long)scores[i]);
-        if (len < 0) len = 0;
-        if (len > (int)sizeof line - 1) len = (int)sizeof line - 1;
+        if (len <= 0 || (size_t)len >= sizeof data - used) return false;
         u8 c = crc8_b8((const u8 *)line, len, (u8)i);     /* CRC over the line with '\n' only */
-        /* PORT: text-mode fprintf writes "\n" as CR LF; written explicitly in binary mode. */
-        if (len > 0 && line[len - 1] == '\n') line[len - 1] = 0;
-        fprintf(f, "%s\r\n", line);
-        fprintf(f, "%x\r\n", (unsigned)c);
+        used += (size_t)len - 1;
+        len = snprintf(data + used, sizeof data - used, "\r\n%x\r\n", (unsigned)c);
+        if (len <= 0 || (size_t)len >= sizeof data - used) return false;
+        used += (size_t)len;
     }
-    fclose(f);
+    return host_save_game_file(score_file(), data, used);
 }
 
 /* 0x16D7 scores_show — game_flow.md §4 (verified against disassembly 0x16D7-0x186D) */
-int scores_show(char *names, s32 *scores, char *cars)
+int scores_show(char *names, s32 *scores, char *cars, const char *notice)
 {
     char buf[80];
     gfx_clear_screen(0);
     gfx_set_text_colours(0x0C, 0);
-    snprintf(buf, sizeof buf, "%.18s - %s", DSTR(0x378), amiga_rules() ? "AMIGA" : "DOS");
+    snprintf(buf, sizeof buf, "%.18s - %s", notice ? notice : DSTR(0x378), amiga_rules() ? "AMIGA" : "DOS");
     draw_text_centered(buf, 0);
     gfx_set_text_colours(0x0F, 0);
     FarPtr sl = load_archive(DSTR(0x38A), 2000);          /* "slogo.pes" */

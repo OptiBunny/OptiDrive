@@ -18,7 +18,7 @@ FILE *flow_fopen_game(const char *name, bool create, const char *mode)
 {
     char *path = host_game_path(name, create);
     if (!path) return NULL;
-    FILE *f = fopen(path, mode);
+    FILE *f = host_fopen(path, mode);
     host_free(path);
     return f;
 }
@@ -28,22 +28,23 @@ bool flow_text_open(FlowText *t, const char *name)
     t->data = NULL; t->len = t->pos = 0;
     FILE *f = flow_fopen_game(name, false, "rb");
     if (!f) return false;
-    fseek(f, 0, SEEK_END);
-    long size = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    if (size < 0) size = 0;
-    unsigned char *raw = malloc((size_t)size + 1);
+    long size = fseek(f, 0, SEEK_END) == 0 ? ftell(f) : -1;
+    if (size < 0 || fseek(f, 0, SEEK_SET) != 0) { fclose(f); return false; }
     t->data = malloc((size_t)size + 1);
-    if (!raw || !t->data) { free(raw); free(t->data); t->data = NULL; fclose(f); return false; }
-    size_t n = fread(raw, 1, (size_t)size, f);
-    fclose(f);
-    /* MSC text mode: CR LF -> LF, ^Z ends the file. */
-    for (size_t i = 0; i < n; i++) {
-        if (raw[i] == 0x1A) break;
-        if (raw[i] == '\r' && i + 1 < n && raw[i + 1] == '\n') continue;
-        t->data[t->len++] = raw[i];
+    if (!t->data) { fclose(f); return false; }
+    size_t n = fread(t->data, 1, (size_t)size, f);
+    if (fclose(f) != 0 || n != (size_t)size) {
+        free(t->data);
+        t->data = NULL;
+        return false;
     }
-    free(raw);
+    /* Normalize in place. MSC text mode maps CR LF to LF and stops at ^Z. */
+    for (size_t i = 0; i < n; i++) {
+        if (t->data[i] == 0x1A) break;
+        if (t->data[i] == '\r' && i + 1 < n && t->data[i + 1] == '\n') continue;
+        t->data[t->len++] = t->data[i];
+    }
+    t->data[t->len] = 0;
     return true;
 }
 
@@ -204,14 +205,20 @@ void load_cars_txt(void)
     DSW(DS_g_numCars) = 0;
     u16 off = 0;
     do {
-        if (!flow_text_gets(DSTR(DS_g_carNameBuf + off), 30, &f)) break;
+        char *name = DSTR(DS_g_carNameBuf + off);
+        if (!flow_text_gets(name, 30, &f)) break;
+        /* The last stem may end at EOF (including DOS ^Z) without a newline. */
+        size_t len = strcspn(name, "\r\n");
+        name[len] = 0;
+        if (strspn(name, " \t\v\f") == len) continue;
+
         u16 n = DSW(DS_g_numCars);
         DSW(DS_g_numCars) = (u16)(n + 1);
         DSW(DS_g_carNames + n * 2) = (u16)(DS_g_carNameBuf + off);
-        off = (u16)(off + strlen(DSTR(DS_g_carNameBuf + off)));
-        DSB(DS_g_carNameBuf + off - 1) = 0;              /* kill '\n' (or the last char) */
+        off = (u16)(off + len + 1);
     } while (DSS(DS_g_numCars) < 10);
     flow_text_close(&f);
+    if (!DSW(DS_g_numCars)) fatal("CARS.TXT contains no car names");
 }
 
 /* 0x02BF play_again_menu — game_flow.md §4 (verified; y = 0x5A / 100, strings DS:008C / DS:00AC) */

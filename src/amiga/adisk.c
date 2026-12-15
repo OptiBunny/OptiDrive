@@ -175,8 +175,9 @@ bool adisk_open(const char *path, char *err, size_t errlen)
         return true;
     }
     char *td = find_in_dir(path, "td");
-    if (td) {
-        SDL_free(td);
+    bool extracted = td && SDL_GetPathInfo(td, &info) && info.type == SDL_PATHTYPE_FILE;
+    SDL_free(td);
+    if (extracted) {
         folder = SDL_strdup(path);
         source = SDL_strdup(path);
         return true;
