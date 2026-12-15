@@ -18,7 +18,7 @@ FILE *flow_fopen_game(const char *name, bool create, const char *mode)
 {
     char *path = host_game_path(name, create);
     if (!path) return NULL;
-    FILE *f = fopen(path, mode);
+    FILE *f = host_fopen(path, mode);
     host_free(path);
     return f;
 }

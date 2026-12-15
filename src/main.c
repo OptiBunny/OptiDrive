@@ -21,7 +21,10 @@
  *   --fullscreen start in full screen (Alt+Enter switches)
  *   --check     load and verify TDEGA.EXE, print a summary and exit (no window)
  */
+/* On Windows SDL converts the native wide command line to UTF-8. */
+#ifndef _WIN32
 #define SDL_MAIN_HANDLED
+#endif
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <stdio.h>
@@ -81,10 +84,15 @@ int main(int argc, char **argv)
         else return usage(argv[0]);
     }
 
-    char exe_path[1024];
-    snprintf(exe_path, sizeof exe_path, "%s/TDEGA.EXE", dir);
+    char *exe_path = NULL;
+    if (SDL_asprintf(&exe_path, "%s/TDEGA.EXE", dir) < 0) {
+        fprintf(stderr, "Cannot build the game path\n");
+        return 1;
+    }
     char err[256];
-    if (!mem_load_exe(exe_path, err, sizeof err)) {
+    bool loaded = mem_load_exe(exe_path, err, sizeof err);
+    SDL_free(exe_path);
+    if (!loaded) {
         fprintf(stderr, "%s\n", err);
         /* --check promises no window, and a modal box would wait for a click
            that a script cannot give. stderr already carries the reason. */

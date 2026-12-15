@@ -666,7 +666,7 @@ void host_speaker(u16 divisor, bool on)
 char *host_game_path(const char *name, bool create)
 {
     char *direct = NULL;
-    SDL_asprintf(&direct, "%s/%s", game_dir, name);
+    if (SDL_asprintf(&direct, "%s/%s", game_dir, name) < 0) return NULL;
     if (SDL_GetPathInfo(direct, NULL)) return direct;
 
     int count = 0;
@@ -688,6 +688,27 @@ char *host_game_path(const char *name, bool create)
 void host_free(void *p)
 {
     SDL_free(p);
+}
+
+FILE *host_fopen(const char *path, const char *mode)
+{
+#ifdef _WIN32
+    /* A narrow fopen() would interpret the UTF-8 path in the active code page. */
+    wchar_t *wide = (wchar_t *)SDL_iconv_string("UTF-16LE", "UTF-8", path, strlen(path) + 1);
+    if (!wide) return NULL;
+    wchar_t wmode[8];
+    size_t i = 0;
+    while (mode[i] && i + 1 < SDL_arraysize(wmode)) {
+        wmode[i] = (wchar_t)mode[i];
+        i++;
+    }
+    wmode[i] = 0;
+    FILE *f = mode[i] ? NULL : _wfopen(wide, wmode);
+    SDL_free(wide);
+    return f;
+#else
+    return fopen(path, mode);
+#endif
 }
 
 _Noreturn void host_fatal(const char *fmt, ...)
