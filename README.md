@@ -16,23 +16,28 @@ OptiDrive groups those options on one tab, lets you choose the scoring rules sep
 
 1. On [OptiDrive Releases](https://github.com/OptiBunny/OptiDrive/releases), download `OptiDrive-v1.2.0-r1-win64.zip` and its `.zip.sha256` checksum from the **same release**. Different builds can have the same filename.
 2. In PowerShell, run `Get-FileHash -Algorithm SHA256 .\OptiDrive-v1.2.0-r1-win64.zip` in the download folder. Compare the hash with the one in the checksum file before extracting.
-3. Extract the whole ZIP into a new writable folder of your choice. Copy your DOS game folder there and name the copy `Game`. Check that `Game\TDEGA.EXE` exists.
-4. For Amiga options, put your `.adf` file in `Game Amiga` beside `Game`. You can also select the disk in the launcher.
-5. Open **`Test Drive Enhanced.exe`**. The launcher keeps its original filename. **About** should show **OptiDrive v1.2.0-r1**.
-6. Click **Game settings**, choose **PC** or **Amiga**, then click **Apply** and **Play**.
+3. Right-click the ZIP and choose **Extract All**. Pick a new folder you can write to. Keep all the extracted files together.
 
-The two programs have similar names. The one with spaces opens the launcher. The one with a hyphen starts the game directly.
+### Where to put your game files
 
-```text
-OptiDrive\
-├── Test Drive Enhanced.exe     launcher
-├── testdrive-enhanced.exe      game
-├── Game\
-│   ├── TDEGA.EXE
-│   └── …                       rest of your DOS files
-├── Game Amiga\                 your Amiga disk image, if used
-└── INSTALL.txt                 keep the other extracted files too
-```
+In File Explorer, open the extracted folder that contains `INSTALL.txt` (shown as `INSTALL` if Windows hides file extensions). **This is your OptiDrive folder.**
+
+1. **Create a folder named `Game`** next to `INSTALL.txt`.
+2. **Copy your DOS files.** Open your original DOS Test Drive folder. Press Ctrl+A to select everything inside, then Ctrl+C to copy. Open `Game` and press Ctrl+V to paste.
+3. **Check the copy.** You should see `TDEGA.EXE` (or `TDEGA`) directly inside `Game`. If you have to open another folder to find it, copy that folder’s contents directly into `Game`.
+
+**Optional Amiga disk.** Skip this step for DOS only. For Amiga features or rules, go back to your OptiDrive folder and create a second folder named `Game Amiga` beside `Game`. Put your `.adf` file in `Game Amiga` or select it in the launcher.
+
+### Which program do I open?
+
+Both programs are in your OptiDrive folder. If Windows hides `.exe`, look for the spaces or the hyphen.
+
+| File | What to do |
+| --- | --- |
+| `Test Drive Enhanced.exe` (spaces) | **Double-click this one** to open the launcher. |
+| `testdrive-enhanced.exe` (hyphen) | Leave it where it is. The launcher runs it when you click **Play**. |
+
+In the launcher, **About** should show **OptiDrive v1.2.0-r1**. Open **Game settings**, choose **PC** or **Amiga**, then click **Apply** and **Play**.
 
 **If Play is disabled**, check the message below the paths. **Folder** should contain `TDEGA.EXE`. **Program** should point to this copy of `testdrive-enhanced.exe`.
 
