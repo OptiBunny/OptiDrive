@@ -12,7 +12,7 @@ OptiDrive is a fork of [Krzysztof Kania’s Test Drive Enhanced v1.2.0](https://
 
 ### Amiga menus, stations and traffic
 
-- **Menus and stations** now includes the Amiga gas station. DOS-only cars keep their DOS station.
+- **Menus and stations** now shows the Amiga gas station for all five original cars.
 - DOS stations now load the current car at every stop. This fixes a crash after using the Amiga showroom and incorrect car artwork on replay.
 - Skipping the Amiga intro no longer leaves the road visible behind the menu.
 - Restored vehicle-specific starting speeds for Amiga traffic travelling in your direction. The RX-7 exceeds the limit after the first sign and the truck slows down on wide roads.

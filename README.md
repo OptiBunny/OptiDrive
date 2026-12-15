@@ -54,7 +54,7 @@ Open **Game settings** and switch tabs with a click, Ctrl+Tab or Ctrl+Shift+Tab.
 | Graphics | Window size, fullscreen, resolution, sprite detail and frame rate |
 | Controls | Mouse controls, keyboard handling and key bindings |
 
-**PC** turns off Amiga features and remembers your choices. **Amiga** restores them. For the Amiga showroom, gas station and replay menu together, select **Menus and stations**. With that option off, you get the DOS screens. A car without an Amiga counterpart uses its DOS station.
+**PC** turns off Amiga features and remembers your choices. **Amiga** restores them. For the Amiga showroom, gas station and replay menu together, select **Menus and stations**. With that option off, you get the DOS screens. Both versions have the same five cars. If OptiDrive cannot match the selected car’s filename to an entry on the Amiga disk, it uses the DOS station.
 
 ### Game rules
 
