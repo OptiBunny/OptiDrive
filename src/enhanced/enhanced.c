@@ -1922,14 +1922,21 @@ static void ov_draw(u32 *px, int k)
         const u8 *p2 = gfx_ega_plane(2) + y * 40, *p3 = gfx_ega_plane(3) + y * 40;
         const u8 *s0 = vram_snap[0] + y * 40, *s1 = vram_snap[1] + y * 40;
         const u8 *s2 = vram_snap[2] + y * 40, *s3 = vram_snap[3] + y * 40;
-        /* AMIGA dashboards: outside the original's window the EGA image is its roof and dash: never shown */
-        bool ega = y >= DOS_Y0 && y < DOS_Y1;
+        /* Copy whole rows unless a mask or a change since the snapshot protects EGA pixels.
+         * Outside the DOS window the Amiga dashboard replaces the original roof and dash. */
+        static const u8 empty[320] = { 0 };
+        if (y < DOS_Y0 || y >= DOS_Y1 ||
+            (!memcmp(cover + y * 320, empty, sizeof empty) &&
+             !memcmp(p0, s0, 40) && !memcmp(p1, s1, 40) && !memcmp(p2, s2, 40) && !memcmp(p3, s3, 40))) {
+            size_t count = (size_t)k * OW;
+            memcpy(px + y * count, out + (y - WIN_Y0) * count, count * sizeof *px);
+            continue;
+        }
         for (int bx = 0; bx < 40; bx++) {
             u8 changed = (u8)((p0[bx] ^ s0[bx]) | (p1[bx] ^ s1[bx]) | (p2[bx] ^ s2[bx]) | (p3[bx] ^ s3[bx]));
-            if (!ega) changed = 0;
             for (int b = 0; b < 8; b++) {
                 int x = bx * 8 + b;
-                if ((ega && cover[y * 320 + x]) || (changed & (0x80 >> b))) continue;
+                if (cover[y * 320 + x] || (changed & (0x80 >> b))) continue;
                 for (int j = 0; j < k; j++) {
                     u32 *d = px + (size_t)(y * k + j) * OW + (size_t)x * k;
                     const u32 *s = out + (size_t)((y - WIN_Y0) * k + j) * OW + (size_t)x * k;
