@@ -7,12 +7,15 @@
 #include <wx/choice.h>
 #include <wx/dialog.h>
 #include <wx/dirdlg.h>
+#include <wx/display.h>
 #include <wx/filedlg.h>
 #include <wx/filename.h>
 #include <wx/hyperlink.h>
 #include <wx/menu.h>
 #include <wx/msgdlg.h>
+#include <wx/notebook.h>
 #include <wx/panel.h>
+#include <wx/scrolwin.h>
 #include <wx/radiobut.h>
 #include <wx/simplebook.h>
 #include <wx/sizer.h>
@@ -41,16 +44,12 @@ const char* const SOURCE = "https://github.com/kylofon/testdrive-enhanced";
 const char* const SUPPORT = "https://buymeacoffee.com/krzysztofkania";
 const char* const SECTION = "Game";
 
-const int ID_VERSION = wxID_HIGHEST + 1, ID_OPTIONS = wxID_HIGHEST + 2, ID_AMIGA_FEATURES = wxID_HIGHEST + 3,
-          ID_GRAPHICS = wxID_HIGHEST + 4, ID_KEY_BINDINGS = wxID_HIGHEST + 5, ID_ABOUT = wxID_HIGHEST + 6;
-enum Page { PAGE_MAIN, PAGE_VERSION, PAGE_OPTIONS, PAGE_GRAPHICS, PAGE_AMIGA, PAGE_KEYS };
+enum { ID_VERSION = wxID_HIGHEST + 1, ID_GRAPHICS, ID_CONTROLS, ID_ABOUT };
+enum Page { PAGE_MAIN, PAGE_SETTINGS };
+enum Tab { TAB_VERSION, TAB_GRAPHICS, TAB_CONTROLS };
 enum Rule { DOS_RULE, AMIGA_RULE };
-// The Game settings items, disabled while a page is open.
-const int PAGE_ITEMS[] = {ID_VERSION, ID_OPTIONS, ID_GRAPHICS, ID_AMIGA_FEATURES, ID_KEY_BINDINGS};
 
-// The width of the window's client area (DIP), the same in every launcher: the main page and the settings pages,
-// and the wide one for a page that can't fit in it.
-const int PAGE_WIDTH = 520, WIDE_PAGE_WIDTH = 780;
+const int PAGE_WIDTH = 520, SETTINGS_WIDTH = 680;
 // The outer margin, the space between boxes and rows, and between a label and its control (DIP).
 const int MARGIN = 12, GAP = 8, SMALL = 4;
 
@@ -73,24 +72,6 @@ void AddLink(wxWindow* parent, wxSizer* sizer, const wxString& label, const wxSt
     sizer->Add(line);
 }
 #endif
-
-// The blue (i) whose tooltip explains the control, box or page it sits beside.
-wxStaticBitmap* InfoIcon(wxWindow* parent, const wxString& text) {
-    auto* icon = new wxStaticBitmap(parent, wxID_ANY, wxArtProvider::GetBitmapBundle(wxART_INFORMATION, wxART_MENU));
-    icon->SetToolTip(text);
-    return icon;
-}
-
-// The top of a page with more than one section, shown in place of the main one: a bold heading and, if given, an
-// (i) after it that explains the page.
-void AddHeading(wxWindow* page, wxSizer* all, const wxString& title, const wxString& info) {
-    auto* row = new wxBoxSizer(wxHORIZONTAL);
-    auto* heading = new wxStaticText(page, wxID_ANY, title);
-    heading->SetFont(page->GetFont().Bold().Scaled(1.2f));
-    row->Add(heading, 0, wxALIGN_CENTER_VERTICAL);
-    if (!info.empty()) row->Add(InfoIcon(page, info), 0, wxALIGN_CENTER_VERTICAL | wxLEFT, page->FromDIP(GAP));
-    all->Add(row, 0, wxLEFT | wxRIGHT | wxTOP, page->FromDIP(MARGIN));
-}
 
 // Sets the status line under the Game files box's rows, wrapped to the width it has beside its icon on the main
 // page, so a long line doesn't widen the window.
@@ -188,15 +169,10 @@ LauncherFrame::LauncherFrame()
     edited_ = bindings_;
     look_ = LoadLook();
 
-    // The launcher and, in its place while they are open, the Game settings pages.
     features_.assign(AMIGA_FEATURE_COUNT, nullptr);
     book_ = new wxSimplebook(this);
     book_->AddPage(CreateMainPage(book_), "Game");
-    book_->AddPage(CreateVersionPage(book_), "Version");
-    book_->AddPage(CreateOptionsPage(book_), "Options");
-    book_->AddPage(CreateGraphicsPage(book_), "Graphics");
-    book_->AddPage(CreateAmigaPage(book_), "Amiga features");
-    book_->AddPage(CreateKeysPage(book_), "Key bindings");
+    book_->AddPage(CreateSettingsPage(book_), "Game settings");
     auto* all = new wxBoxSizer(wxVERTICAL);
     all->Add(book_, 1, wxEXPAND);
     SetSizer(all);
@@ -219,7 +195,6 @@ LauncherFrame::LauncherFrame()
     mouse_->SetValue(settings::GetInt(SECTION, "Mouse", 0) != 0);
     for (int i = 0; i < AMIGA_FEATURE_COUNT; ++i)
         features_[i]->SetValue(settings::GetInt(SECTION, AMIGA_FEATURES[i].setting, 1) != 0);
-    UpdateAllBox();
     ShowLook(look_);
     ShowEditedKeys();
     loading_ = false;
@@ -229,7 +204,23 @@ LauncherFrame::LauncherFrame()
         if (event.GetActive()) UpdateState();  // files may have been copied in meanwhile
         event.Skip();
     });
+    Bind(wxEVT_CHAR_HOOK, [this](wxKeyEvent& event) {
+        if (book_->GetSelection() != PAGE_SETTINGS) {
+            event.Skip();
+            return;
+        }
+        if (event.GetKeyCode() == WXK_ESCAPE) {
+            CancelPage();
+        } else if (event.GetKeyCode() == WXK_TAB && event.ControlDown() && !event.AltDown()) {
+            // Also handle the shortcut when focus is on Apply or Cancel outside the notebook.
+            settings_->AdvanceSelection(!event.ShiftDown());
+            settings_->SetFocus();
+        } else {
+            event.Skip();
+        }
+    });
     Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent&) {
+        if (book_->GetSelection() == PAGE_SETTINGS) CancelPage();
         Save();
         Destroy();
     });
@@ -242,7 +233,7 @@ wxWindow* LauncherFrame::CreateMainPage(wxWindow* parent) {
     auto* page = new wxPanel(parent);
     const int margin = FromDIP(MARGIN), gap = FromDIP(GAP), small = FromDIP(SMALL);
 
-    // Game files: the Amiga disk only for the Amiga version, chosen on the Version page.
+    // Either the version or the rules can make the Amiga disk relevant.
     auto* filesBox = new wxStaticBoxSizer(wxVERTICAL, page, "Game files");
     wxWindow* fb = filesBox->GetStaticBox();
     auto* filesGrid = new wxFlexGridSizer(2, gap, small);
@@ -273,6 +264,9 @@ wxWindow* LauncherFrame::CreateMainPage(wxWindow* parent) {
 
     // Buttons
     auto* buttons = new wxBoxSizer(wxHORIZONTAL);
+    settingsButton_ = new wxButton(page, wxID_ANY, wxString::FromUTF8("Game &settings…"));
+    settingsButton_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { OpenPage(TAB_VERSION); });
+    buttons->Add(settingsButton_);
     play_ = new wxButton(page, wxID_ANY, "&Play");
     auto* close = new wxButton(page, wxID_CLOSE, "Close");
     buttons->AddStretchSpacer();
@@ -289,118 +283,123 @@ wxWindow* LauncherFrame::CreateMainPage(wxWindow* parent) {
     return page;
 }
 
+wxWindow* LauncherFrame::CreateSettingsPage(wxWindow* parent) {
+    auto* page = new wxPanel(parent);
+    const int margin = FromDIP(MARGIN), gap = FromDIP(GAP);
+
+    // Keep the action row visible even if the notebook needs to scroll on a small display.
+    viewport_ = new wxScrolledWindow(page, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxVSCROLL | wxHSCROLL);
+    viewport_->SetScrollRate(gap, gap);
+    settings_ = new wxNotebook(viewport_, wxID_ANY);
+    settings_->AddPage(CreateVersionPage(settings_), "Version and Amiga");
+    settings_->AddPage(CreateGraphicsPage(settings_), "Graphics");
+    settings_->AddPage(CreateControlsPage(settings_), "Controls");
+    settings_->Bind(wxEVT_NOTEBOOK_PAGE_CHANGED, [this](wxBookCtrlEvent& event) {
+        viewport_->Scroll(0, 0);
+        event.Skip();
+    });
+    auto* tabs = new wxBoxSizer(wxVERTICAL);
+    tabs->Add(settings_, 1, wxEXPAND);
+    viewport_->SetSizer(tabs);
+
+    auto* buttons = new wxBoxSizer(wxHORIZONTAL);
+    buttons->Add(new wxStaticText(page, wxID_ANY, "Apply saves changes across all tabs."), 0, wxALIGN_CENTER_VERTICAL);
+    buttons->AddStretchSpacer();
+    apply_ = new wxButton(page, wxID_APPLY, "Apply");
+    auto* cancel = new wxButton(page, wxID_CANCEL, "Cancel");
+    cancel->SetToolTip("Discard changes on all tabs and return to the launcher (Esc).");
+    buttons->Add(apply_, 0, wxRIGHT, gap);
+    buttons->Add(cancel);
+    apply_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { ApplyPage(); });
+    cancel->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { CancelPage(); });
+
+    auto* all = new wxBoxSizer(wxVERTICAL);
+    all->Add(viewport_, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, margin);
+    all->Add(buttons, 0, wxEXPAND | wxALL, margin);
+    page->SetSizer(all);
+    return page;
+}
+
 wxWindow* LauncherFrame::CreateVersionPage(wxWindow* parent) {
     auto* page = new wxPanel(parent);
-    const int margin = FromDIP(12), gap = FromDIP(8);
+    const int margin = FromDIP(MARGIN), gap = FromDIP(GAP), small = FromDIP(SMALL);
+    auto* all = new wxBoxSizer(wxVERTICAL);
 
-    auto* versionRow = new wxBoxSizer(wxHORIZONTAL);
-    pc_ = new wxRadioButton(page, wxID_ANY, "P&C", wxDefaultPosition, wxDefaultSize, wxRB_GROUP);
-    pc_->SetToolTip("The DOS game, enhanced.");
-    amigaVersion_ = new wxRadioButton(page, wxID_ANY, "&Amiga");
-    amigaVersion_->SetToolTip("Choose options under Amiga features and Graphics. The game always needs the DOS files. "
-                              "Any Amiga feature or Amiga rules also require the Amiga disk.");
-    versionRow->Add(pc_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
-    versionRow->Add(amigaVersion_, 0, wxALIGN_CENTER_VERTICAL);
-    versionRow->Add(InfoIcon(page, "Choose the default rules and available features. Amiga rules need the Amiga disk."), 0,
-                    wxALIGN_CENTER_VERTICAL | wxLEFT, gap);
-    auto selectVersion = [this](wxCommandEvent&) {
+    auto* presets = new wxStaticBoxSizer(wxVERTICAL, page, "Version preset");
+    auto* preset = presets->GetStaticBox();
+    pc_ = new wxRadioButton(preset, wxID_ANY, "&PC", wxDefaultPosition, wxDefaultSize, wxRB_GROUP);
+    amigaVersion_ = new wxRadioButton(preset, wxID_ANY, "&Amiga");
+    auto* choices = new wxFlexGridSizer(2, gap, margin);
+    choices->Add(pc_, 0, wxALIGN_CENTER_VERTICAL);
+    choices->Add(new wxStaticText(preset, wxID_ANY, "Sets DOS rules and turns off Amiga features."), 0,
+                 wxALIGN_CENTER_VERTICAL);
+    choices->Add(amigaVersion_, 0, wxALIGN_CENTER_VERTICAL);
+    choices->Add(new wxStaticText(preset, wxID_ANY, "Sets Amiga rules and restores your selected features below."), 0,
+                 wxALIGN_CENTER_VERTICAL);
+    presets->Add(choices, 0, wxALL, gap);
+    all->Add(presets, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, margin);
+    auto choose = [this](wxCommandEvent&) {
         rules_->SetSelection(AmigaChosen() ? AMIGA_RULE : DOS_RULE);
         ShowVersion();
     };
-    pc_->Bind(wxEVT_RADIOBUTTON, selectVersion);
-    amigaVersion_->Bind(wxEVT_RADIOBUTTON, selectVersion);
+    pc_->Bind(wxEVT_RADIOBUTTON, choose);
+    amigaVersion_->Bind(wxEVT_RADIOBUTTON, choose);
 
-    auto* rules = new wxFlexGridSizer(2, gap, margin);
-    rules_ = ChoiceRow(page, rules, "Game &rules", "Choose how stages are scored, how you qualify and which high scores to use.");
+    auto* row = new wxBoxSizer(wxHORIZONTAL);
+    row->Add(new wxStaticText(page, wxID_ANY, "Game &rules"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
+    rules_ = new wxChoice(page, wxID_ANY);
     rules_->Append("DOS");
     rules_->Append("Amiga");
+    rules_->SetToolTip("Override the preset for scoring, qualification and high scores.");
     rules_->Bind(wxEVT_CHOICE, [this](wxCommandEvent&) { ShowVersion(); });
+    row->Add(rules_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, margin);
+    rulesNote_ = new wxStaticText(page, wxID_ANY, "Use stage time limits and the Amiga high scores.");
+    row->Add(rulesNote_, 1, wxALIGN_CENTER_VERTICAL);
+    all->Add(row, 0, wxEXPAND | wxALL, margin);
 
-    auto* all = new wxBoxSizer(wxVERTICAL);
-    all->Add(versionRow, 0, wxLEFT | wxRIGHT | wxTOP, margin);
-    all->Add(rules, 0, wxLEFT | wxRIGHT | wxTOP, margin);
-    auto* note = new wxStaticText(page, wxID_ANY,
-        "Changing version selects its rules. You can change them here.\n"
-        "DOS requires a 50 mph average. Amiga uses stage time limits.\n"
-        "Each ruleset has its own high scores.");
-    note->Wrap(FromDIP(PAGE_WIDTH - 2 * MARGIN));
-    all->Add(note, 0, wxLEFT | wxRIGHT | wxTOP, margin);
-    all->Add(CreatePageButtons(page, nullptr, "settings"), 0, wxEXPAND | wxALL, margin);
-    page->SetSizer(all);
-    return page;
-}
-
-wxWindow* LauncherFrame::CreateOptionsPage(wxWindow* parent) {
-    auto* page = new wxPanel(parent);
-    const int margin = FromDIP(MARGIN);
-
-    biosKeys_ = new wxCheckBox(page, wxID_ANY, "Original &keyboard handling");
-    biosKeys_->SetToolTip("Driving keys act only through the keyboard's key repeat, exactly like the original. "
-                          "When off, keys act for as long as they are held.");
-    mouse_ = new wxCheckBox(page, wxID_ANY, "&Mouse controls");
-    mouse_->SetToolTip("Move the pointer to steer. Hold the left mouse button on the road to accelerate. "
-                       "Click the dashboard controls to change gears or hold BRAKE to slow down.");
-
-    auto* all = new wxBoxSizer(wxVERTICAL);  // one section, so no heading
-    all->Add(biosKeys_, 0, wxLEFT | wxRIGHT | wxTOP, margin);
-    all->Add(mouse_, 0, wxLEFT | wxRIGHT | wxTOP, margin);
-    all->Add(CreatePageButtons(page, nullptr, "settings"), 0, wxEXPAND | wxALL, margin);
-    page->SetSizer(all);
-    return page;
-}
-
-// The Amiga features in two columns, read down: those that only change the picture (look) on the Graphics page,
-// the others on the Amiga features page.
-wxSizer* LauncherFrame::CreateFeatureGrid(wxWindow* parent, bool look) {
-    std::vector<wxCheckBox*> boxes;
-    for (int i = 0; i < AMIGA_FEATURE_COUNT; ++i) {
-        if (AMIGA_FEATURES[i].look != look) continue;
-        features_[i] = new wxCheckBox(parent, wxID_ANY, AMIGA_FEATURES[i].label);
-        features_[i]->SetToolTip(AMIGA_FEATURES[i].tip);
-        features_[i]->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent&) { UpdateAllBox(); });
-        boxes.push_back(features_[i]);
-    }
-    auto* grid = new wxFlexGridSizer(2, FromDIP(SMALL), FromDIP(24));
-    const int count = static_cast<int>(boxes.size()), half = (count + 1) / 2;
-    for (int row = 0; row < half; ++row)
-        for (int col = 0; col < 2; ++col) {
-            const int i = col * half + row;
-            if (i < count) grid->Add(boxes[i]);
-            else grid->AddSpacer(0);
-        }
-    return grid;
-}
-
-wxWindow* LauncherFrame::CreateAmigaPage(wxWindow* parent) {
-    auto* page = new wxPanel(parent);
-    const int margin = FromDIP(MARGIN);
-
-    // The box checks or clears them all; any mix can be played.
-    allAmiga_ = new wxCheckBox(page, wxID_ANY, "A&ll features on this page", wxDefaultPosition, wxDefaultSize, wxCHK_3STATE);
-    allAmiga_->SetToolTip("Check or clear every Amiga feature below (the Amiga picture features are under Graphics). "
-                          "Any mix of them can be played.");
-    wxSizer* featureGrid = CreateFeatureGrid(page, false);
+    auto* box = new wxStaticBoxSizer(wxVERTICAL, page, "Amiga features");
+    auto* fb = box->GetStaticBox();
+    auto* top = new wxBoxSizer(wxHORIZONTAL);
+    allAmiga_ = new wxCheckBox(fb, wxID_ANY, "A&ll features", wxDefaultPosition, wxDefaultSize, wxCHK_3STATE);
+    allAmiga_->SetToolTip("Select all eleven features or clear them. Game rules stay the same.");
     allAmiga_->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent&) {
-        // Native controls disagree on the next state after a mixed selection.
-        // Only clear the group if every feature on this page was already on.
-        bool on = false;
-        for (int i = 0; i < AMIGA_FEATURE_COUNT; ++i)
-            if (!AMIGA_FEATURES[i].look && !features_[i]->GetValue()) on = true;
-        for (int i = 0; i < AMIGA_FEATURE_COUNT; ++i)
-            if (!AMIGA_FEATURES[i].look) features_[i]->SetValue(on);
+        // A mixed selection always becomes a full selection, regardless of the native checkbox cycle.
+        bool select = false;
+        for (auto* feature : features_) if (!feature->GetValue()) select = true;
+        for (auto* feature : features_) feature->SetValue(select);
         UpdateAllBox();
     });
+    top->Add(allAmiga_, 0, wxALIGN_CENTER_VERTICAL);
+    top->AddStretchSpacer();
+    featureStatus_ = new wxStaticText(fb, wxID_ANY, "PC keeps your selections for next time.");
+    top->Add(featureStatus_, 0, wxALIGN_CENTER_VERTICAL);
+    box->Add(top, 0, wxEXPAND | wxALL, gap);
 
-    // The page has one section, so no heading: its (i) ends the first row.
-    auto* firstRow = new wxBoxSizer(wxHORIZONTAL);
-    firstRow->Add(allAmiga_, 0, wxALIGN_CENTER_VERTICAL);
-    firstRow->Add(InfoIcon(page, "Mixed into the Amiga version. Any mix of them can be played."), 0,
-                  wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(GAP));
-
-    auto* all = new wxBoxSizer(wxVERTICAL);
-    all->Add(firstRow, 0, wxLEFT | wxRIGHT | wxTOP, margin);
-    all->Add(featureGrid, 0, wxLEFT | wxRIGHT | wxTOP, margin);
-    all->Add(CreatePageButtons(page, nullptr, "settings"), 0, wxEXPAND | wxALL, margin);
+    auto* columns = new wxBoxSizer(wxHORIZONTAL);
+    auto group = [&](FeatureGroup kind, const wxString& title) {
+        auto* column = new wxBoxSizer(wxVERTICAL);
+        auto* heading = new wxStaticText(fb, wxID_ANY, title);
+        heading->SetFont(fb->GetFont().Bold());
+        column->Add(heading, 0, wxBOTTOM, small);
+        for (int i = 0; i < AMIGA_FEATURE_COUNT; ++i) {
+            const auto& option = AMIGA_FEATURES[i];
+            if (option.group != kind) continue;
+            auto* check = new wxCheckBox(fb, wxID_ANY, option.label);
+            check->SetToolTip(option.tip);
+            check->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent&) { UpdateAllBox(); });
+            features_[i] = check;
+            column->Add(check, 0, wxTOP, small);
+        }
+        columns->Add(column, 1, wxEXPAND | wxLEFT | wxRIGHT, gap);
+    };
+    group(FeatureGroup::Presentation, "Menus and sound");
+    group(FeatureGroup::Road, "Driving");
+    group(FeatureGroup::Picture, "Graphics");
+    box->Add(columns, 0, wxEXPAND | wxTOP | wxBOTTOM, gap);
+    all->Add(box, 0, wxEXPAND | wxLEFT | wxRIGHT, margin);
+    auto* diskNote = new wxStaticText(page, wxID_ANY,
+        "Amiga rules or features require an Amiga disk. Choose it on the main screen.");
+    all->Add(diskNote, 0, wxALL, margin);
     page->SetSizer(all);
     return page;
 }
@@ -442,38 +441,36 @@ wxWindow* LauncherFrame::CreateGraphicsPage(wxWindow* parent) {
     grid->Add(rateRow, 0, wxALIGN_CENTER_VERTICAL);
     box->Add(grid, 0, wxALL, gap);
 
-    // The Amiga features that only change the picture; greyed out unless the version is Amiga.
-    auto* amigaBox = new wxStaticBoxSizer(wxVERTICAL, page, "Amiga version");
-    amigaLookBox_ = amigaBox->GetStaticBox();
-    amigaBox->Add(CreateFeatureGrid(amigaLookBox_, true), 0, wxALL, gap);
-
-    auto* defaults = new wxButton(page, wxID_ANY, "&Default");
-    defaults->SetToolTip("Put every setting on this page back as it was when the launcher was new.");
+    auto* defaults = new wxButton(page, wxID_ANY, "Reset &graphics");
+    defaults->SetToolTip("Restore the default window and picture settings.");
     defaults->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
         ShowLook(Look());
         scale_->SetSelection(DEFAULT_SCALE - MIN_SCALE);
         fullscreen_->SetValue(false);
-        for (int i = 0; i < AMIGA_FEATURE_COUNT; ++i)
-            if (AMIGA_FEATURES[i].look) features_[i]->SetValue(true);
-        UpdateAllBox();
     });
 
     auto* all = new wxBoxSizer(wxVERTICAL);
-    AddHeading(page, all, "Graphics", "The game's window and how it draws the road view.");
     all->Add(windowBox, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, margin);
     all->Add(box, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, margin);
-    all->Add(amigaBox, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, margin);
-    all->Add(CreatePageButtons(page, defaults, "settings"), 0, wxEXPAND | wxALL, margin);
+    all->Add(defaults, 0, wxALL, margin);
     page->SetSizer(all);
     return page;
 }
 
-wxWindow* LauncherFrame::CreateKeysPage(wxWindow* parent) {
+wxWindow* LauncherFrame::CreateControlsPage(wxWindow* parent) {
     auto* page = new wxPanel(parent);
-    const int margin = FromDIP(12), gap = FromDIP(8), small = FromDIP(4);
+    const int margin = FromDIP(MARGIN), gap = FromDIP(GAP), small = FromDIP(SMALL);
+    auto* all = new wxBoxSizer(wxVERTICAL);
+    auto* input = new wxBoxSizer(wxHORIZONTAL);
+    mouse_ = new wxCheckBox(page, wxID_ANY, "&Mouse controls");
+    mouse_->SetToolTip("Steer with the pointer. Hold the left button on the road to accelerate. "
+                       "Use the dashboard buttons to shift or brake.");
+    biosKeys_ = new wxCheckBox(page, wxID_ANY, "Original &keyboard handling");
+    biosKeys_->SetToolTip("Use the original key repeat instead of continuous input while a key is held.");
+    input->Add(mouse_, 0, wxRIGHT, margin);
+    input->Add(biosKeys_);
+    all->Add(input, 0, wxLEFT | wxRIGHT | wxTOP, margin);
 
-    // A box per group with a label and a key button per action. Driving shares its column with the keys
-    // that can't be changed.
     wxStaticBoxSizer* boxes[keys::GROUP_COUNT];
     wxFlexGridSizer* grids[keys::GROUP_COUNT];
     for (int g = 0; g < keys::GROUP_COUNT; ++g) {
@@ -491,55 +488,34 @@ wxWindow* LauncherFrame::CreateKeysPage(wxWindow* parent) {
         grids[a.group]->Add(button, 0, wxEXPAND);
         keyButtons_.push_back(button);
     }
-    auto* fixedBox = new wxStaticBoxSizer(wxVERTICAL, page, "Keys that keep their job");
-    wxWindow* xb = fixedBox->GetStaticBox();
-    auto* fixedGrid = new wxFlexGridSizer(2, small, FromDIP(16));
-    for (int i = 0; i < keys::FIXED_COUNT; ++i) {
-        fixedGrid->Add(new wxStaticText(xb, wxID_ANY, keys::FIXED[i].keys));
-        fixedGrid->Add(new wxStaticText(xb, wxID_ANY, keys::FIXED[i].what));
-    }
-    fixedBox->Add(fixedGrid, 0, wxALL, gap);
-
-    // The two columns share the page's width; the key buttons widen with them.
-    auto* first = new wxBoxSizer(wxVERTICAL);
-    first->Add(boxes[keys::DRIVING], 0, wxEXPAND);
-    first->Add(fixedBox, 0, wxEXPAND | wxTOP, margin);
     auto* columns = new wxBoxSizer(wxHORIZONTAL);
-    columns->Add(first, 1, wxEXPAND);
+    columns->Add(boxes[keys::DRIVING], 1, wxEXPAND);
     columns->Add(boxes[keys::GAME], 1, wxEXPAND | wxLEFT, margin);
+    all->Add(columns, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, margin);
 
-    auto* defaults = new wxButton(page, wxID_ANY, "&Default");
-    defaults->SetToolTip("Put every key back as the game has it.");
+    auto* fixed = new wxStaticBoxSizer(wxVERTICAL, page, "Fixed shortcuts");
+    auto* grid = new wxFlexGridSizer(4, small, gap);
+    for (int i = 0; i < keys::FIXED_COUNT; ++i) {
+        auto* box = fixed->GetStaticBox();
+        grid->Add(new wxStaticText(box, wxID_ANY, keys::FIXED[i].keys));
+        grid->Add(new wxStaticText(box, wxID_ANY, keys::FIXED[i].what), 0, wxRIGHT, margin);
+    }
+    fixed->Add(grid, 0, wxALL, gap);
+    all->Add(fixed, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, margin);
+
+    auto* defaults = new wxButton(page, wxID_ANY, "Reset &keys");
     defaults->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
         edited_ = keys::Defaults();
         ShowEditedKeys();
     });
 
-    auto* all = new wxBoxSizer(wxVERTICAL);
-    AddHeading(page, all, "Key bindings",
-               "Click a key to change it. The menus and the name entry keep the game's own keys.");
-    all->Add(columns, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, margin);
-    all->Add(CreatePageButtons(page, defaults, "keys"), 0, wxEXPAND | wxALL, margin);
+    auto* actions = new wxBoxSizer(wxHORIZONTAL);
+    actions->Add(defaults, 0, wxRIGHT, margin);
+    actions->Add(new wxStaticText(page, wxID_ANY, "Click a key to change it. Menus and name entry keep their own keys."),
+                 0, wxALIGN_CENTER_VERTICAL);
+    all->Add(actions, 0, wxALL, margin);
     page->SetSizer(all);
     return page;
-}
-
-// Apply and Cancel at the bottom of a page, after Default if the page has one; "what" names the page's values in
-// their tooltips.
-wxSizer* LauncherFrame::CreatePageButtons(wxWindow* page, wxButton* defaults, const wxString& what) {
-    const int gap = FromDIP(8);
-    auto* buttons = new wxBoxSizer(wxHORIZONTAL);
-    auto* apply = new wxButton(page, wxID_APPLY, "&Apply");
-    apply->SetToolTip(wxString::Format("Keep these %s and go back.", what));
-    auto* cancel = new wxButton(page, wxID_CANCEL, "Cancel");
-    cancel->SetToolTip(wxString::Format("Go back without changing the %s.", what));
-    if (defaults) buttons->Add(defaults);
-    buttons->AddStretchSpacer();
-    buttons->Add(apply, 0, wxRIGHT, gap);
-    buttons->Add(cancel);
-    apply->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { ApplyPage(); });
-    cancel->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { CancelPage(); });
-    return buttons;
 }
 
 void LauncherFrame::CreateMenus() {
@@ -548,11 +524,9 @@ void LauncherFrame::CreateMenus() {
     file->AppendSeparator();
     file->Append(wxID_EXIT, "E&xit\tAlt+F4");
     auto* settingsMenu = new wxMenu;
-    settingsMenu->Append(ID_VERSION, wxString::FromUTF8("&Version…"));
-    settingsMenu->Append(ID_OPTIONS, wxString::FromUTF8("&Options…"));
-    settingsMenu->Append(ID_GRAPHICS, wxString::FromUTF8("&Graphics…"));
-    settingsMenu->Append(ID_AMIGA_FEATURES, wxString::FromUTF8("&Amiga features…"));
-    settingsMenu->Append(ID_KEY_BINDINGS, wxString::FromUTF8("&Key bindings…"));
+    settingsMenu->Append(ID_VERSION, "&Version and Amiga");
+    settingsMenu->Append(ID_GRAPHICS, "&Graphics");
+    settingsMenu->Append(ID_CONTROLS, "&Controls");
 
     auto* bar = new wxMenuBar;
     bar->Append(file, "&File");
@@ -573,11 +547,9 @@ void LauncherFrame::CreateMenus() {
 
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { Close(); }, wxID_EXIT);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { Preferences(); }, wxID_PREFERENCES);
-    Bind(wxEVT_MENU, [this](wxCommandEvent&) { OpenPage(PAGE_VERSION); }, ID_VERSION);
-    Bind(wxEVT_MENU, [this](wxCommandEvent&) { OpenPage(PAGE_OPTIONS); }, ID_OPTIONS);
-    Bind(wxEVT_MENU, [this](wxCommandEvent&) { OpenPage(PAGE_GRAPHICS); }, ID_GRAPHICS);
-    Bind(wxEVT_MENU, [this](wxCommandEvent&) { OpenPage(PAGE_AMIGA); }, ID_AMIGA_FEATURES);
-    Bind(wxEVT_MENU, [this](wxCommandEvent&) { OpenPage(PAGE_KEYS); }, ID_KEY_BINDINGS);
+    Bind(wxEVT_MENU, [this](wxCommandEvent&) { OpenPage(TAB_VERSION); }, ID_VERSION);
+    Bind(wxEVT_MENU, [this](wxCommandEvent&) { OpenPage(TAB_GRAPHICS); }, ID_GRAPHICS);
+    Bind(wxEVT_MENU, [this](wxCommandEvent&) { OpenPage(TAB_CONTROLS); }, ID_CONTROLS);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { About(); }, ID_ABOUT);
 }
 
@@ -606,22 +578,28 @@ void LauncherFrame::ShowVersion() {
     diskLabel_->Show(showDisk);
     disk_->Show(showDisk);
     diskBrowse_->Show(showDisk);
-    // The Amiga features are only for the Amiga version; every item is off while a page is open.
-    if (book_->GetSelection() == PAGE_MAIN) GetMenuBar()->Enable(ID_AMIGA_FEATURES, amiga);
-    amigaLookBox_->Enable(amiga);
-    UpdateState();
-    if (!loading_ && book_->GetSelection() == PAGE_MAIN) FitPage();
+    rulesNote_->SetLabel(rules_->GetSelection() == AMIGA_RULE
+                             ? "Use stage time limits and the Amiga high scores."
+                             : "Average at least 50 mph and use the DOS high scores.");
+    allAmiga_->Enable(amiga);
+    for (auto* feature : features_) feature->Enable(amiga);
+    UpdateAllBox();
+    if (book_->GetSelection() == PAGE_MAIN) {
+        UpdateState();
+        FitPage();
+    }
 }
 
 void LauncherFrame::UpdateAllBox() {
-    int on = 0, count = 0;
-    for (int i = 0; i < AMIGA_FEATURE_COUNT; ++i) {
-        if (AMIGA_FEATURES[i].look) continue;  // on the Graphics page
-        ++count;
-        on += features_[i]->GetValue() ? 1 : 0;
-    }
-    allAmiga_->Set3StateValue(on == 0 ? wxCHK_UNCHECKED : on == count ? wxCHK_CHECKED : wxCHK_UNDETERMINED);
-    if (!loading_) UpdateState();
+    int on = 0;
+    for (auto* feature : features_) if (feature->GetValue()) ++on;
+    allAmiga_->Set3StateValue(on == 0 ? wxCHK_UNCHECKED :
+                                on == AMIGA_FEATURE_COUNT ? wxCHK_CHECKED : wxCHK_UNDETERMINED);
+    if (AmigaChosen())
+        featureStatus_->SetLabel(wxString::Format("%d of %d active", on, AMIGA_FEATURE_COUNT));
+    else
+        featureStatus_->SetLabel("Off for PC. Your selections are kept.");
+    settings_->GetPage(TAB_VERSION)->Layout();
 }
 
 void LauncherFrame::UpdateState() {
@@ -668,6 +646,7 @@ void LauncherFrame::Browse(wxTextCtrl* text, bool folder, const wxString& title)
 }
 
 void LauncherFrame::Play() {
+    if (book_->GetSelection() != PAGE_MAIN) return;
     Save();
     GameOptions options;
     options.program = wxFileName(program_->GetValue()).GetFullPath();
@@ -734,68 +713,75 @@ void LauncherFrame::SetTopmost(bool on) {
     settings::SetInt("Preferences", "AlwaysOnTop", on ? 1 : 0);
 }
 
-// The client width for a page: the standard width, or the wide one for a page that needs it; the page's own only if
-// even that is too narrow.
-int LauncherFrame::FitWidth(wxWindow* page, bool wide) const {
-    return wxMax(FromDIP(wide ? WIDE_PAGE_WIDTH : PAGE_WIDTH), page->GetBestSize().x);
-}
-
-// The window takes the width for the page shown and that page's height (the book on its own would take the largest
-// page's size).
 void LauncherFrame::FitPage() {
-    wxWindow* page = book_->GetCurrentPage();
+    auto* page = book_->GetCurrentPage();
     page->InvalidateBestSize();
-    SetClientSize(FitWidth(page, book_->GetSelection() == PAGE_KEYS), page->GetBestSize().y);
+    wxSize size = page->GetBestSize();
+    if (book_->GetSelection() == PAGE_SETTINGS) {
+        const wxSize tabs = settings_->GetBestSize();
+        size = wxSize(wxMax(FromDIP(SETTINGS_WIDTH), tabs.x + FromDIP(2 * MARGIN)),
+                      tabs.y + FromDIP(3 * MARGIN) + apply_->GetBestSize().y);
+    } else {
+        size.x = wxMax(FromDIP(PAGE_WIDTH), size.x);
+    }
+    const wxRect area = wxDisplay(this).GetClientArea();
+    const wxSize chrome = GetSize() - GetClientSize();
+    if (!area.IsEmpty()) size.DecTo(area.GetSize() - chrome);
+    SetClientSize(size);
+    Layout();
     page->Layout();
+    if (book_->GetSelection() == PAGE_SETTINGS) viewport_->FitInside();
+    if (IsShown() && !area.IsEmpty()) {
+        const wxPoint pos = GetPosition();
+        const wxSize frame = GetSize();
+        Move(wxMax(area.x, wxMin(pos.x, area.GetRight() + 1 - frame.x)),
+             wxMax(area.y, wxMin(pos.y, area.GetBottom() + 1 - frame.y)));
+    }
 }
 
-void LauncherFrame::OpenPage(int page) {
-    if (book_->GetSelection() == page) return;
-    opened_.Clear();
-    if (page == PAGE_KEYS) {
+void LauncherFrame::OpenPage(int tab) {
+    if (book_->GetSelection() == PAGE_MAIN) {
         edited_ = bindings_;
         ShowEditedKeys();
-    } else {
-        if (page == PAGE_GRAPHICS) ShowLook(look_);
-        opened_.Take(book_->GetPage(page));
+        ShowLook(look_);
+        opened_.Clear();
+        for (size_t i = 0; i < settings_->GetPageCount(); ++i)
+            opened_.Take(settings_->GetPage(i));
+        book_->ChangeSelection(PAGE_SETTINGS);
+        SetDefaultItem(apply_);
+        FitPage();
+        viewport_->Scroll(0, 0);
     }
-    book_->ChangeSelection(page);
-    FitPage();
-    for (int item : PAGE_ITEMS) GetMenuBar()->Enable(item, false);
-    SetDefaultItem(book_->GetPage(page)->FindWindow(wxID_APPLY));
-    if (page == PAGE_VERSION) (AmigaChosen() ? amigaVersion_ : pc_)->SetFocus();
-    else if (page == PAGE_OPTIONS) biosKeys_->SetFocus();
-    else if (page == PAGE_GRAPHICS) scale_->SetFocus();
-    else if (page == PAGE_AMIGA) allAmiga_->SetFocus();
-    else keyButtons_.front()->SetFocus();
+    settings_->SetSelection(tab);
+    settings_->SetFocus();
 }
 
 void LauncherFrame::ApplyPage() {
-    const int page = book_->GetSelection();
-    if (page == PAGE_MAIN) return;
-    if (page == PAGE_KEYS) {
+    if (book_->GetSelection() != PAGE_SETTINGS) return;
+    look_ = EditedLook();
+    if (bindings_ != edited_) {
         bindings_ = edited_;
         keys::Save(bindings_);
-    } else {
-        if (page == PAGE_GRAPHICS) look_ = EditedLook();
-        Save();  // the version, the options, the window and the Amiga features are the controls' values
     }
+    Save();
     ClosePage();
 }
 
 void LauncherFrame::CancelPage() {
-    if (book_->GetSelection() == PAGE_MAIN) return;
+    if (book_->GetSelection() != PAGE_SETTINGS) return;
     opened_.Restore();
-    UpdateAllBox();
+    edited_ = bindings_;
+    ShowEditedKeys();
     ClosePage();
 }
 
 void LauncherFrame::ClosePage() {
+    opened_.Clear();
     book_->ChangeSelection(PAGE_MAIN);
-    for (int item : PAGE_ITEMS) GetMenuBar()->Enable(item, true);
     SetDefaultItem(play_);
-    ShowVersion();  // the Amiga disk row and the Amiga features item, the status line, the window's size
-    play_->SetFocus();
+    ShowVersion();
+    if (play_->IsEnabled()) play_->SetFocus();
+    else settingsButton_->SetFocus();
 }
 
 void LauncherFrame::ShowLook(const Look& look) {
@@ -825,7 +811,7 @@ void LauncherFrame::ShowEditedKeys() {
         if (edited_[i] != keys::ACTIONS[i].def) font.MakeBold();
         keyButtons_[i]->SetFont(font);
     }
-    book_->GetPage(PAGE_KEYS)->Layout();
+    settings_->GetPage(TAB_CONTROLS)->Layout();
 }
 
 void LauncherFrame::ChangeKey(int action) {

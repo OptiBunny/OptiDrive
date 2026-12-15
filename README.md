@@ -19,10 +19,10 @@ To check a download, run `Get-FileHash -Algorithm SHA256 .\filename.zip` in Powe
 
 ### Full installation
 
-1. Extract the entire ZIP into a new writable folder, such as a folder under Documents. Open the extracted folder containing `INSTALL.txt`.
+1. Extract the entire ZIP into a new writable folder of your choice. Open the extracted folder containing `INSTALL.txt`.
 2. Copy your complete DOS game folder beside the programs and name it `Game`. Check that `Game\TDEGA.EXE` is one level below the programs. For Amiga play, put your `.adf` file in `Game Amiga` or choose its location in the launcher.
 3. Open **`Test Drive Enhanced.exe`**. Both programs keep their original names for compatibility. Check **Folder** and **Program** before starting, especially if you have another installation. **About** should show **OptiDrive v1.2.0-r1**.
-4. Open **Game settings → Version**, choose **PC** or **Amiga**, check **Game rules** and click **Apply**. For Amiga, check **Amiga disk** on the main screen. Click **Play**.
+4. Click **Game settings**, choose **PC** or **Amiga**, check **Game rules** and click **Apply**. For Amiga, check **Amiga disk** on the main screen. Click **Play**.
 
 ```text
 OptiDrive\
@@ -105,7 +105,7 @@ The first command checks the DOS executable only. The next two start the DOS and
 | `--bios-keys` | Original keyboard behaviour for driving: keys act only through key repeat (see below) |
 | `--mouse` | Full build only. Enable pointer steering, clickable controls and a high-score keyboard. Off by default. |
 | `--fullscreen` | Start in full screen |
-| `--keys NAME=CODE,...` | Key bindings while driving (the launcher's Game settings > Key bindings; names in `src/keybind.c`) |
+| `--keys NAME=CODE,...` | Key bindings while driving (the launcher's Game settings > Controls; names in `src/keybind.c`) |
 | `--amiga LIST` | Amiga features: `all`, or any of `intro,menu,dashboards,music,projection,sky,cliffs,traffic,cops,wide-roads,signs` |
 | `--rules dos` or `--rules amiga` | Select scoring, qualification and high scores. Without this option, the game uses Amiga rules if you request Amiga features and DOS rules otherwise. |
 | `--amiga-disk PATH` | The Amiga disk: the `.adf`, a folder holding it, or a folder with its files (default `Game Amiga`) |
@@ -117,9 +117,9 @@ Quote paths that contain spaces. If a folder name starts with two hyphens, use a
 
 ## Launcher
 
-Open **Game settings** to choose a version, adjust graphics, enable mouse controls or change key bindings. **Apply** saves a page and **Cancel** discards your changes. See the [launcher guide](launcher/README.md) for all settings.
+Click **Game settings** and move freely between **Version and Amiga**, **Graphics** and **Controls**. **Apply** saves changes across all three tabs. **Cancel** or Esc discards them. See the [launcher guide](launcher/README.md) for details.
 
-For all 11 Amiga options, choose **Amiga** under **Version** and click **Apply**. Under **Amiga features**, check **All features on this page** to enable the seven options there. Under **Graphics**, check the four Amiga picture options for dashboards, projection, sky and cliffs. Apply each page. The command-line equivalent is `--amiga all`.
+On **Version and Amiga**, **PC** turns off Amiga features and remembers your choices. **Amiga** restores them. To use all 11, choose **Amiga** and check **All features**. You can also pick any combination of menus, sound, driving and graphics. The command-line equivalent for all 11 is `--amiga all`.
 
 ### Game rules
 
@@ -145,11 +145,11 @@ Amiga rules use the disk’s scoring formula and time limits. Both choices use t
 | Toggle sound | **Ctrl+S** for on, **Ctrl+Q** for off |
 | Toggle full screen | **Alt+Enter** |
 
-Change driving keys under **Game settings → Key bindings** in the launcher.
+Change driving keys under **Game settings → Controls** in the launcher.
 
 ### Mouse controls
 
-In the full package, open **Game settings → Options**, check **Mouse controls** and click **Apply**.
+In the full package, open **Game settings → Controls**, check **Mouse controls** and click **Apply**.
 The launcher remembers the choice for both PC and Amiga. To enable it for one run from a
 PowerShell window, run `.\testdrive-enhanced.exe --mouse`. Keyboard and gamepad controls remain available.
 

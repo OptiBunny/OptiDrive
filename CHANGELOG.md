@@ -15,7 +15,7 @@
 
 ### Game rules and high scores
 
-- Choose **PC** or **Amiga** in **Game settings → Version** to select matching rules. You can override **Game rules** before clicking **Apply**, or pass `--rules dos` or `--rules amiga` on the command line.
+- Choose **PC** or **Amiga** in **Game settings → Version and Amiga** to select matching rules. You can override **Game rules** before clicking **Apply**, or pass `--rules dos` or `--rules amiga` on the command line.
 - DOS keeps the original scoring and requires a 50 mph average at each stop. Amiga uses the scoring formula and stage time limits from the Amiga disk. Both use the Enhanced driving clock and award two extra lives at a qualifying stop.
 - DOS keeps existing scores in `SCORES`. Amiga saves to `SCORES.AMG` in the same DOS game folder. Changing the menus or graphics alone leaves the score table unchanged. Cancelling name entry leaves both files untouched.
 
@@ -30,12 +30,13 @@ Thanks to [pillowcloud](https://github.com/kylofon/testdrive-enhanced/pull/4) fo
 ### Amiga features
 
 - Fixed **Amiga traffic speed** for vehicles going your way. Car types now start at different speeds, the RX-7 travels faster after the first speed sign and the truck slows down on wide roads.
-- In the full launcher, **All features on this page** selects all seven options when only some are checked. Click it again to clear them. The four picture settings stay independent under **Graphics**.
+- The full launcher puts both presets, game rules and all 11 Amiga features on one tab. **All features** selects the entire set from a mixed selection. Click it again to clear the set.
+- Switch between **Version and Amiga**, **Graphics** and **Controls** without losing edits. **Apply** saves all tabs together. **Cancel** or Esc discards the edits.
 - The **Amiga wide roads** description now explains where the extra passing lane appears.
 
 ### Optional mouse controls
 
-- The full Windows package adds one-button driving, clickable dashboard controls, navigation in both menu styles and an on-screen keyboard for high scores. Enable **Mouse controls** in **Game settings → Options** or use `--mouse`. The default controls stay the same.
+- The full Windows package adds one-button driving, clickable dashboard controls, navigation in both menu styles and an on-screen keyboard for high scores. Enable **Mouse controls** in **Game settings → Controls** or use `--mouse`. The default controls stay the same.
 - Leaving the game area, losing focus or overflowing the input queue clears pending clicks and shifts. An uninterrupted double-click on the road still pauses the drive.
 
 ### Builds and compatibility
