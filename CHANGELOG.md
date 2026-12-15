@@ -4,7 +4,7 @@
 
 ### Changes since RC1
 
-- Both score tables now keep the previous save if writing, closing or replacing the new file fails. Each row needs its own valid checksum. The game skips saving if it cannot read an existing table.
+- Both score tables keep the previous save if writing, closing or replacing the new file fails. The score screen shows **SCORE NOT SAVED** and you can keep playing. Each row needs its own valid checksum. If an existing table cannot be read, the game shows **TABLE UNAVAILABLE** and skips saving.
 - Windows accepts game folders with Unicode names. The updated launcher resolves relative paths and keeps a trailing separator from swallowing later options such as `--rules`.
 - A folder named `TD` no longer hides a valid Amiga disk image. Blank lines in `CARS.TXT` are ignored, and the final car name stays intact without a trailing newline.
 - If W accelerates and Shift+W brakes, holding Shift+W now applies only the brake. The game also checks the entire list of key bindings and Amiga options and reports invalid numeric arguments.

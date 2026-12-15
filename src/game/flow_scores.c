@@ -27,11 +27,14 @@ int high_scores(s32 new_score)
     memset(cars, 0, sizeof cars);
     memset(scores, 0, sizeof scores);
 
-    if (scores_load(names, scores, cars) && new_score > scores[7] &&
-        scores_enter_name(new_score, DSS(DS_g_selectedCar), names, scores, cars)) {
-        scores_save(names, scores, cars);
+    const char *notice = NULL;
+    if (!scores_load(names, scores, cars)) {
+        notice = "TABLE UNAVAILABLE";
+    } else if (new_score > scores[7] &&
+               scores_enter_name(new_score, DSS(DS_g_selectedCar), names, scores, cars)) {
+        if (!scores_save(names, scores, cars)) notice = "SCORE NOT SAVED";
     }
-    int r = scores_show(names, scores, cars);
+    int r = scores_show(names, scores, cars, notice);
     if (r == -1) r = credits_show();
     return r;
 }
@@ -119,7 +122,7 @@ bool scores_enter_name(s32 score, int car, char *names, s32 *scores, char *cars)
 }
 
 /* 0x162E scores_save — game_flow.md §4 (verified) */
-void scores_save(char *names, s32 *scores, char *cars)
+bool scores_save(char *names, s32 *scores, char *cars)
 {
     /* Two fixed fields, a signed 32-bit score, the checksum and two CRLFs fit in 64 bytes. */
     char data[8 * 64];
@@ -128,23 +131,23 @@ void scores_save(char *names, s32 *scores, char *cars)
         char *line = data + used;
         int len = snprintf(line, sizeof data - used, "%-20.20s%-20.20s%ld\n",
                            names + i * 20, cars + i * 20, (long)scores[i]);
-        if (len <= 0 || (size_t)len >= sizeof data - used) fatal("%s", DSTR(0x362));
+        if (len <= 0 || (size_t)len >= sizeof data - used) return false;
         u8 c = crc8_b8((const u8 *)line, len, (u8)i);     /* CRC over the line with '\n' only */
         used += (size_t)len - 1;
         len = snprintf(data + used, sizeof data - used, "\r\n%x\r\n", (unsigned)c);
-        if (len <= 0 || (size_t)len >= sizeof data - used) fatal("%s", DSTR(0x362));
+        if (len <= 0 || (size_t)len >= sizeof data - used) return false;
         used += (size_t)len;
     }
-    if (!host_save_game_file(score_file(), data, used)) fatal("%s", DSTR(0x362));
+    return host_save_game_file(score_file(), data, used);
 }
 
 /* 0x16D7 scores_show — game_flow.md §4 (verified against disassembly 0x16D7-0x186D) */
-int scores_show(char *names, s32 *scores, char *cars)
+int scores_show(char *names, s32 *scores, char *cars, const char *notice)
 {
     char buf[80];
     gfx_clear_screen(0);
     gfx_set_text_colours(0x0C, 0);
-    snprintf(buf, sizeof buf, "%.18s - %s", DSTR(0x378), amiga_rules() ? "AMIGA" : "DOS");
+    snprintf(buf, sizeof buf, "%.18s - %s", notice ? notice : DSTR(0x378), amiga_rules() ? "AMIGA" : "DOS");
     draw_text_centered(buf, 0);
     gfx_set_text_colours(0x0F, 0);
     FarPtr sl = load_archive(DSTR(0x38A), 2000);          /* "slogo.pes" */
