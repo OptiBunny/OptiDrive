@@ -72,6 +72,7 @@ private:
     void Preferences();
     void SetTopmost(bool on);
     void Save();
+    void FlushSettings();
 
     // The first tab opened starts one edit session for all tabs.
     void OpenPage(int page);
@@ -125,5 +126,6 @@ private:
     keys::Bindings edited_;    // on the Controls tab
 
     bool topmost_ = false;
+    bool saveWarningShown_ = false;
     bool loading_ = true;
 };

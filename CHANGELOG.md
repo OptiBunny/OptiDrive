@@ -6,6 +6,7 @@ OptiDrive is a fork of [Krzysztof Kania’s Test Drive Enhanced v1.2.0](https://
 
 ### Launcher
 
+- Each copy saves `settings.ini` beside the launcher. Move the whole folder to keep your options and paths to files inside it. The launcher ignores old settings in AppData.
 - **Version and Amiga** puts both presets, the rules and all 11 Amiga options on one tab. Each preset explains what it changes. Switching to PC keeps your Amiga selections for later.
 - Switch between **Version and Amiga**, **Graphics** and **Controls** without losing edits. **Apply** saves all three tabs. **Cancel** or Esc discards pending changes.
 - **All features** checks all 11 boxes from a partial selection. Click it again to clear them. The **Wide roads** description explains where the extra passing lane appears.

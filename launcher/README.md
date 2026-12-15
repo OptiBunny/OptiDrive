@@ -86,7 +86,11 @@ Moving outside the game picture releases the controls. At the high-score keyboar
 
 ## Settings and backups
 
-On Windows, OptiDrive and Test Drive Enhanced share `%APPDATA%\Test Drive Enhanced\settings.ini`. Close both launchers before backing up or restoring that file. On Linux, the default directory is `~/.config/test-drive-enhanced`. Default paths follow the launcher if you move it. Check custom paths after moving or switching installations.
+The launcher saves `settings.ini` in its own folder. Choose a folder you can write to. If the file is missing, the launcher starts with defaults and ignores settings from AppData.
+
+Close the launcher before moving or backing up the folder. Paths inside it move with the launcher, including custom game folders and disk images. Paths outside it still point to their original locations.
+
+To reset the launcher, close it and rename `settings.ini`. Only restore a settings file you trust because it can change which program **Play** starts.
 
 **File → Preferences → Always on top** keeps the launcher above other windows. To play without changing launcher settings, [start the game directly](../README.md#run).
 
