@@ -4,11 +4,11 @@ For the Windows download, follow [the setup guide](README.md#how-to-play-on-wind
 
 ## Command-line options
 
-Open PowerShell in the folder containing `testdrive-enhanced.exe`. A direct launch uses the options you pass and the game’s defaults. It leaves the launcher settings alone.
+These examples assume you’re in the folder containing `testdrive-enhanced.exe`. A direct launch uses the game’s defaults and any options you supply. It leaves the launcher settings alone.
 
 ### Examples
 
-| What you want | PowerShell command |
+| What you want | Windows command |
 | --- | --- |
 | Check that the DOS executable loads | `.\testdrive-enhanced.exe --check` |
 | Start with the DOS defaults | `.\testdrive-enhanced.exe` |
