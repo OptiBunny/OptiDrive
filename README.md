@@ -14,6 +14,8 @@ You’ll need your own **DOS EGA copy of Test Drive** (Accolade, 1987). The orig
 
 ### Download and unzip
 
+Already using OptiDrive? Follow [Upgrading and keeping scores](#upgrading-and-keeping-scores) first.
+
 1. Download `OptiDrive-v1.2.0-r1-win64.zip` from [OptiDrive Releases](https://github.com/OptiBunny/OptiDrive/releases).
 2. Right-click the ZIP and choose **Extract All**. Choose a new folder you can write to and click **Extract**.
 
@@ -71,9 +73,16 @@ At each of the four gas stations, qualifying lets you continue and earns you two
 
 ### Upgrading and keeping scores
 
-Close the game and launcher. Back up `settings.ini` beside the launcher and `SCORES` and `SCORES.AMG` in the DOS game folder if present. Keep the old installation until you have checked the new one.
+1. Close the game and any open launchers. Keep the old folder. Back up `settings.ini` beside the old launcher and any `SCORES` and `SCORES.AMG` files in your DOS game folder.
 
-Saving a qualifying name creates a missing table. Cancelling leaves both files alone. If you see **SCORE NOT SAVED** or **TABLE UNAVAILABLE**, see [score recovery](launcher/README.md#score-messages).
+   **Upgrading from RC1 or RC2?** Those versions shared settings with Test Drive Enhanced. Paste `%APPDATA%\Test Drive Enhanced` into File Explorer’s address bar and press Enter. Copy `settings.ini` from there and leave the original in place.
+
+2. Extract the new [Windows ZIP](https://github.com/OptiBunny/OptiDrive/releases) into a separate folder. Copy your old `Game` and `Game Amiga` folders beside the new launcher if you used them. If you keep your game files elsewhere, leave them there.
+3. To keep your settings, copy your backed-up `settings.ini` beside the new `Test Drive Enhanced.exe` before opening it. Only use a file you trust because it can change which program **Play** starts. Skip this step to start with defaults.
+4. Open the new launcher. Check that **Program** points to the new `testdrive-enhanced.exe`. Check **Folder** and, if shown, **Amiga disk**. A copy of your old DOS folder already has your scores. If you set up a fresh DOS folder, copy your saved `SCORES` and `SCORES.AMG` into it. Back up any tables there before replacing them.
+5. Click **Play** and check your settings and high scores. Keep any folders the new copy still uses.
+
+Saving a qualifying name creates a missing table. If you see **SCORE NOT SAVED** or **TABLE UNAVAILABLE**, see [score recovery](launcher/README.md#score-messages).
 
 ## Controls
 
@@ -91,6 +100,8 @@ Saving a qualifying name creates a missing table. Cancelling leaves both files a
 | Toggle fullscreen | Alt+Enter |
 
 On a gamepad, use the left stick or D-pad and the A button to confirm. To change the driving keys, open **Game settings → Controls**.
+
+**High scores.** Type your name and press Enter to save. With mouse controls on, click **CANCEL** to discard the entry. Esc leaves the editor open. After about 30 seconds of inactivity, the game accepts the current entry.
 
 ### Mouse controls
 
