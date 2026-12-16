@@ -89,7 +89,7 @@ You can always type your name and press Enter to save. With mouse controls on, *
 
 ## Settings and backups
 
-The launcher saves `settings.ini` in its own folder. Choose a folder you can write to. If the file is missing, the launcher starts with defaults and ignores settings from AppData.
+The launcher saves `settings.ini` in its own folder. Choose a folder you can write to. If the file is missing, the launcher starts with defaults. It leaves the shared `%APPDATA%\Test Drive Enhanced\settings.ini` used by RC1 and RC2 untouched.
 
 When [upgrading OptiDrive](../README.md#upgrading-and-keeping-scores), close both programs before copying your settings and scores. If you move the whole folder, paths inside it move with the launcher. Paths outside it still point to their original locations.
 

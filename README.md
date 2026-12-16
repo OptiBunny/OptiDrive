@@ -73,9 +73,12 @@ At each of the four gas stations, qualifying lets you continue and earns you two
 
 ### Upgrading and keeping scores
 
-1. Close both programs and keep the old folder. Back up `settings.ini` beside the launcher and any `SCORES` and `SCORES.AMG` files in your DOS game folder.
+1. Close the game and any open launchers. Keep the old folder. Back up `settings.ini` beside the old launcher and any `SCORES` and `SCORES.AMG` files in your DOS game folder.
+
+   **Upgrading from RC1 or RC2?** Those versions shared settings with Test Drive Enhanced. Paste `%APPDATA%\Test Drive Enhanced` into File Explorer’s address bar and press Enter. Copy `settings.ini` from there and leave the original in place.
+
 2. Extract the new [Windows ZIP](https://github.com/OptiBunny/OptiDrive/releases) into a separate folder. Copy your old `Game` and `Game Amiga` folders beside the new launcher if you used them. If you keep your game files elsewhere, leave them there.
-3. To keep your settings, copy your own `settings.ini` beside the new `Test Drive Enhanced.exe` before opening it. Skip this step to start with defaults.
+3. To keep your settings, copy your backed-up `settings.ini` beside the new `Test Drive Enhanced.exe` before opening it. Only use a file you trust because it can change which program **Play** starts. Skip this step to start with defaults.
 4. Open the new launcher. Check that **Program** points to the new `testdrive-enhanced.exe`. Check **Folder** and, if shown, **Amiga disk**. A copy of your old DOS folder already has your scores. If you set up a fresh DOS folder, copy your saved `SCORES` and `SCORES.AMG` into it. Back up any tables there before replacing them.
 5. Click **Play** and check your settings and high scores. Keep any folders the new copy still uses.
 
