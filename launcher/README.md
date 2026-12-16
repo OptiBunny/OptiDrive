@@ -83,13 +83,15 @@ Turn on **Game settings → Controls → Mouse controls** and click **Apply**. T
 | Car selection and replay | Move up or down, then click to confirm. You can also click a replay choice directly. **BACK** returns where available. |
 | High-score entry | Type or click letters. **SPC** inserts a space. `<` and `>` move the cursor. **DEL** erases the previous character. **OK** saves the name and **CANCEL** discards it. |
 
-Moving outside the game picture releases the controls. At the high-score keyboard, use **CANCEL** to discard your entry. Esc does not cancel name entry.
+Moving outside the game picture releases the controls.
+
+You can always type your name and press Enter to save. With mouse controls on, **CANCEL** discards your entry and leaves both score files unchanged. Esc leaves the editor open. After about 30 seconds of inactivity, the game accepts the current entry.
 
 ## Settings and backups
 
 The launcher saves `settings.ini` in its own folder. Choose a folder you can write to. If the file is missing, the launcher starts with defaults and ignores settings from AppData.
 
-Close the launcher before moving or backing up the folder. Paths inside it move with the launcher, including custom game folders and disk images. Paths outside it still point to their original locations.
+When [upgrading OptiDrive](../README.md#upgrading-and-keeping-scores), close both programs before copying your settings and scores. If you move the whole folder, paths inside it move with the launcher. Paths outside it still point to their original locations.
 
 To reset just the game options, use **Game settings → Reset to defaults → Apply**. To start over with fresh paths and launcher preferences too, close the launcher and rename `settings.ini`. Only restore a settings file you trust because it can change which program **Play** starts.
 
