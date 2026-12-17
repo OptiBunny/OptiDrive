@@ -82,6 +82,7 @@ bool scores_load(char *names, s32 *scores, char *cars)
             fprintf(stderr, "Cannot read %s. High scores will not be saved.\n", score_file());
         }
     } else {
+        if (f.text_after_eof) can_save = false;
         size_t next_slot = 0;
         bool missing_checksum = false;
         while (n < 8 && score_line(&f, line1, sizeof line1)) {
@@ -137,6 +138,19 @@ bool scores_load(char *names, s32 *scores, char *cars)
     return can_save;
 }
 
+/* Imported tables can name a car without a logo in this installation.
+ * The DOS archives use lowercase stems. Leave the saved field unchanged. */
+static bool score_logo(FarPtr archive, const char *car, FarPtr *logo)
+{
+    char key[4] = { ' ', ' ', ' ', ' ' };
+    if (!*car || *car == ' ') return false;
+    for (int i = 0; i < 4 && car[i]; i++) {
+        char c = car[i];
+        key[i] = c >= 'A' && c <= 'Z' ? (char)(c + 'a' - 'A') : c;
+    }
+    return res_find_optional(archive, key, logo);
+}
+
 /* 0x1482 scores_enter_name — game_flow.md §4 (verified against disassembly 0x1482-0x162D) */
 bool scores_enter_name(s32 score, int car, char *names, s32 *scores, char *cars)
 {
@@ -146,7 +160,8 @@ bool scores_enter_name(s32 score, int car, char *names, s32 *scores, char *cars)
     flow_song_play(DS_g_songHiScore);                     /* AMIGA: or the Amiga song */
     gfx_select_target(gfx_screen_desc());
     FarPtr ll = load_archive(DSTR(0x2EA), 2000);          /* "llogo.pes" */
-    blit_copy_own(res_find(ll, flow_car_name(car)));      /* 4-char match "coun", "lotu", ... */
+    FarPtr logo;
+    if (score_logo(ll, flow_car_name(car), &logo)) blit_copy_own(logo);
     gfx_set_text_colours(3, 0);
     draw_text_centered(DSTR(0x2F4), 0x96);                /* "You have qualified as one" */
     draw_text_centered(DSTR(0x30E), 0xA0);                /* "of Test Drive's best drivers." */
@@ -202,11 +217,9 @@ int scores_show(char *names, s32 *scores, char *cars, const char *notice)
     FarPtr sl = load_archive(DSTR(0x38A), 2000);          /* "slogo.pes" */
     int i;
     for (i = 0; i < 4; i++) {
-        char *car = cars + i * 20;
-        if (*car != ' ') {
-            res_find(sl, car);                            /* result discarded */
-            blit_copy_hot(res_find(sl, car), 0x22, (s16)(i * 0x23 + 0x14));
-        }
+        FarPtr logo;
+        if (score_logo(sl, cars + i * 20, &logo))
+            blit_copy_hot(logo, 0x22, (s16)(i * 0x23 + 0x14));
         snprintf(buf, sizeof buf, "%7ld  %-20.20s", (long)scores[i], names + i * 20);
         gfx_draw_text(buf, 0x5A, (s16)(i * 0x23 + 0x0F));
     }

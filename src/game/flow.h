@@ -13,7 +13,11 @@ static inline FarPtr flow_page_sprite(void) { FarPtr d = flow_page_desc(); retur
 static inline char  *flow_car_name(int idx) { return DSTR(DSW(DS_g_carNames + (u16)(idx * 2))); }
 
 /* ---- MSC text-mode stdio emulation over a whole file read in binary mode (CR LF -> LF, ^Z = EOF). */
-typedef struct { unsigned char *data; size_t len, pos; } FlowText;
+typedef struct {
+    unsigned char *data;
+    size_t len, pos;
+    bool text_after_eof;  /* Non-padding bytes hidden by the DOS end marker. */
+} FlowText;
 bool  flow_text_open(FlowText *t, const char *name);
 char *flow_text_gets(char *s, int n, FlowText *t);                 /* fgets */
 int   flow_text_scan_2d(FlowText *t, int *a, int *b);              /* fscanf(f, "%d %d\n", a, b) */

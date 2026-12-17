@@ -489,17 +489,18 @@ FarPtr load_packed_archive(const char *fname, u16 reserve)
 /* ---------------------------------------------------------------- lookup */
 
 /* 0x6762 res_find */
-FarPtr res_find(FarPtr arc, char *name4)
+static bool find_entry(FarPtr arc, const char *name4, FarPtr *entry, bool original)
 {
-    for (int i = 0; i < 4; i++) {
-        if (name4[i] == 0) {                            /* space-pad the caller's string in place */
-            for (; i < 4; i++) name4[i] = ' ';
-            break;
-        }
-    }
-    u16 dx = rd16(arc.seg, (u16)(arc.off + 4));
+    const u16 count = rd16(arc.seg, (u16)(arc.off + 4));
     u16 bx = (u16)(arc.off + 6);
-    do {                                                /* dec/jge: count+1 entries */
+    /* Preserve the original dec/jge comparison for required resources.
+     * Optional names from score files may match only real directory entries. */
+    u16 dx = count;
+    if (!original) {
+        if (dx == 0) return false;
+        dx--;
+    }
+    do {
         int j;
         for (j = 0; j < 4; j++) {
             u8 a = rd8(arc.seg, (u16)(bx + j));
@@ -509,12 +510,31 @@ FarPtr res_find(FarPtr arc, char *name4)
             break;
         }
         if (j >= 4) {
-            u16 count = rd16(arc.seg, (u16)(arc.off + 4));
-            return far_rd(arc.seg, (u16)(bx + (u16)(count << 2)));
+            *entry = far_rd(arc.seg, (u16)(bx + (u16)(count << 2)));
+            return true;
         }
         bx = (u16)(bx + 4);
     } while ((s16)--dx >= 0);
-    fatal(ds_str(0x63CE), name4);                       /* "%-4.4s SHAPE OR SOUND NOT FOUND\n" */
+    return false;
+}
+
+bool res_find_optional(FarPtr arc, const char key[4], FarPtr *entry)
+{
+    return find_entry(arc, key, entry, false);
+}
+
+FarPtr res_find(FarPtr arc, char *name4)
+{
+    for (int i = 0; i < 4; i++) {
+        if (name4[i] == 0) {                            /* space-pad the caller's string in place */
+            for (; i < 4; i++) name4[i] = ' ';
+            break;
+        }
+    }
+    FarPtr entry;
+    if (!find_entry(arc, name4, &entry, true))
+        fatal(ds_str(0x63CE), name4);                   /* "%-4.4s SHAPE OR SOUND NOT FOUND\n" */
+    return entry;
 }
 
 /* 0x94C7 res_find_list: 4-char names until a NUL first byte; far pointers to out_seg:out_off[i] */

@@ -26,6 +26,7 @@ FILE *flow_fopen_game(const char *name, bool create, const char *mode)
 bool flow_text_open(FlowText *t, const char *name)
 {
     t->data = NULL; t->len = t->pos = 0;
+    t->text_after_eof = false;
     FILE *f = flow_fopen_game(name, false, "rb");
     if (!f) return false;
     long size = fseek(f, 0, SEEK_END) == 0 ? ftell(f) : -1;
@@ -40,7 +41,18 @@ bool flow_text_open(FlowText *t, const char *name)
     }
     /* Normalize in place. MSC text mode maps CR LF to LF and stops at ^Z. */
     for (size_t i = 0; i < n; i++) {
-        if (t->data[i] == 0x1A) break;
+        if (t->data[i] == 0x1A) {
+            /* A score writer must not overwrite records hidden by a stray ^Z.
+             * Readers still get exactly the original DOS text prefix. */
+            while (++i < n) {
+                unsigned char c = t->data[i];
+                if (c != 0 && c != 0x1A && c != '\r' && c != '\n' && c != ' ' && c != '\t') {
+                    t->text_after_eof = true;
+                    break;
+                }
+            }
+            break;
+        }
         if (t->data[i] == '\r' && i + 1 < n && t->data[i + 1] == '\n') continue;
         t->data[t->len++] = t->data[i];
     }
