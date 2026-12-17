@@ -169,6 +169,11 @@ bool kb_active(void) { return active; }
 
 static bool ours(int i) { return (actions[i].versions & version) != 0; }
 
+static bool matches_with_extra_mods(u16 key, u16 binding)
+{
+    return (key & ~MODS) == (binding & ~MODS) && (key & binding) == binding;
+}
+
 int kb_lookup(u16 key, bool *drop)
 {
     init_once();
@@ -176,9 +181,17 @@ int kb_lookup(u16 key, bool *drop)
     if (!(key & (GREY | 0x7F))) return -1;      /* a key the game has no code for: never an action without one */
     for (int i = 0; i < KB_COUNT; i++)
         if (ours(i) && keys[i] == key) return i;
+    /* A tap or repeat must reach the same control as the held key. Otherwise
+     * e.g. Ctrl+W falls through as a BIOS command even when W accelerates. */
+    int control = -1;
+    for (int i = KB_ACCELERATE; i <= KB_SHIFT_DOWN; i++) {
+        if (!ours(i) || !matches_with_extra_mods(key, keys[i])) continue;
+        if (control < 0 || (keys[i] & keys[control]) == keys[control]) control = i;
+    }
+    if (control >= 0) return control;
     for (int i = 0; i < KB_COUNT; i++)
-        if (ours(i) && actions[i].def == key && keys[i] != key) {
-            *drop = true;                       /* its action moved to another key */
+        if (ours(i) && keys[i] != actions[i].def && matches_with_extra_mods(key, actions[i].def)) {
+            *drop = true;                       /* also block aliases such as Shift+P and Ctrl+P */
             return -1;
         }
     return -1;

@@ -14,6 +14,11 @@
 
 static void joy_calibrate_screen(void);
 
+bool input_paused(void)
+{
+    return DSB(DS_modal_pause) != 0;
+}
+
 /* INT 16h AH=00h repeated while AH=01h reports a key: returns the LAST buffered key. */
 static u16 kbd_drain_last(void)
 {

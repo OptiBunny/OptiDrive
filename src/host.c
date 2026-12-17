@@ -547,13 +547,14 @@ static void process_events(void)
             if (key_hook) key_hook(ev.key.scancode, ev.key.mod, false, false);
             break;
         case SDL_EVENT_KEY_DOWN: {
-            /* Alt+Enter toggles fullscreen; everything else goes to the BIOS buffer, repeats included. */
+            /* Alt+Enter toggles fullscreen. A modal pause needs a fresh keypress. */
             if (ev.key.key == SDLK_RETURN && (ev.key.mod & SDL_KMOD_ALT)) {
                 if (!ev.key.repeat)
                     SDL_SetWindowFullscreen(window, !(SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN));
                 break;
             }
             if (key_hook && key_hook(ev.key.scancode, ev.key.mod, true, ev.key.repeat)) break;
+            if (ev.key.repeat && input_paused()) break;
             if (kb_active()) {                      /* PORT: key bindings while driving */
                 bool drop;
                 int a = kb_lookup((u16)(kb_key(ev.key.scancode) | kb_mods(ev.key.mod)), &drop);

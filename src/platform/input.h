@@ -5,6 +5,7 @@
 #include "../mem.h"
 #include "../mouse.h"
 
+bool input_paused(void);            /* wait for fresh input rather than keyboard repeats */
 u16  input_poll_drive(void);        /* 0x5C24 direction/fire/hotkeys for driving and "press fire" waits */
 u16  getkey(void);                  /* 0x67E8 non-blocking menu key (dispatch on input_mode DS:6422) */
 u16  getkey_wait(void);             /* 0x67DD loops getkey until nonzero (pumps the host) */
