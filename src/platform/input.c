@@ -109,11 +109,16 @@ static void mouse_pause(void)
     DSB(DS_modal_pause) = 0;
 }
 
-static void mouse_gestures(void)
+/* True when a completed QUIT hold needs to be delivered on this poll. */
+static bool mouse_gestures(void)
 {
     MouseEvent event;
     while (host_mouse_event(&event)) {
         if (!event.down) {
+            if (press_ns && press_cell == CELL_QUIT && mouse_is_quit_hold(press_ns, event.ns)) {
+                press_ns = 0;
+                return true;  /* release landed between the last poll and this one */
+            }
             if (press_ns && mouse_is_tap(press_ns, event.ns)) {
                 if (press_cell == CELL_NONE) pending_fire_ns = event.ns;
                 else if (press_cell == CELL_STEER_L || press_cell == CELL_STEER_R || press_cell == CELL_BRAKE)
@@ -126,7 +131,7 @@ static void mouse_gestures(void)
         if (press_cell == CELL_NONE && mouse_is_double(event.ns, pending_fire_ns)) {
             pending_fire_ns = press_ns = 0;
             mouse_pause();
-            return;
+            return false;
         }
         press_ns = event.ns;
         if (press_cell == CELL_GEAR_UP || press_cell == CELL_GEAR_DOWN) {
@@ -140,6 +145,7 @@ static void mouse_gestures(void)
         pending_fire_ns = 0;
         fire_polls = FIRE_PULSE_POLLS;
     }
+    return false;
 }
 
 /* PORT: the strip cell latched by the press in progress, for the renderer's pressed highlight. */
@@ -151,7 +157,7 @@ int mouse_press_cell(void)
 static u16 mouse_drive(void)
 {
     s16 x = 0, y = 0;
-    mouse_gestures();
+    if (mouse_gestures()) return 0xFFFFu;
     uint64_t now = host_time_ns();
 
     /* PORT: fire is emitted neutral (direction 0) — simulation ignores it for gear selection, so a

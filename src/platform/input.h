@@ -52,7 +52,7 @@ static inline bool mouse_is_double(uint64_t press_ns, uint64_t prev_tap_ns)
          press_ns - prev_tap_ns <= (uint64_t)MOUSE_DOUBLE_MS * 1000000u; }
 
 static inline bool mouse_is_quit_hold(uint64_t press_ns, uint64_t now_ns)
-{ return now_ns - press_ns >= (uint64_t)MOUSE_QUIT_MS * 1000000u; }
+{ return now_ns >= press_ns && now_ns - press_ns >= (uint64_t)MOUSE_QUIT_MS * 1000000u; }
 
 /* Driving strip over the dashboard, EGA 320x200. Cells are half-open [x0, x1). */
 enum { CELL_NONE = 0, CELL_STEER_L, CELL_STEER_R, CELL_GEAR_UP, CELL_GEAR_DOWN, CELL_BRAKE, CELL_SOUND,
