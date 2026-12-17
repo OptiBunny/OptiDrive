@@ -8,7 +8,7 @@
 #include <wx/log.h>
 #include <wx/toplevel.h>
 
-#include <cstdio>
+#include <algorithm>
 
 namespace settings {
 namespace {
@@ -65,14 +65,30 @@ void SaveWindowPosition(const wxString& key, wxTopLevelWindow* window) {
 }
 
 bool RestoreWindowPosition(const wxString& key, wxTopLevelWindow* window) {
+    const wxString pos = GetString("Windows", key, "");
     int x = 0, y = 0;
-    if (std::sscanf(GetString("Windows", key, "").utf8_str(), "%d,%d", &x, &y) != 2) return false;
-    // The title bar must still be on a monitor.
+    if (!pos.BeforeFirst(',').ToInt(&x) || !pos.AfterFirst(',').ToInt(&y)) return false;
+
+    // Keep the entire launcher in the work area, including Play and the settings buttons.
+    // Use wide arithmetic for coordinates saved on another machine or display layout.
     const wxSize size = window->GetSize();
-    if (wxDisplay::GetFromPoint(wxPoint(x + size.x / 2, y + 8)) == wxNOT_FOUND &&
-        wxDisplay::GetFromPoint(wxPoint(x + 8, y + 8)) == wxNOT_FOUND)
-        return false;
-    window->Move(x, y);
+    const auto overlap = [](long long a, int length, long long b, int extent) {
+        return std::min(a + length, b + extent) - std::max(a, b);
+    };
+    long long best = 0;
+    wxRect area;
+    for (unsigned i = 0, count = wxDisplay::GetCount(); i < count; i++) {
+        const wxRect work = wxDisplay(i).GetClientArea();
+        const auto w = overlap(x, size.x, work.x, work.width);
+        const auto h = overlap(y, size.y, work.y, work.height);
+        if (w > 0 && h > 0 && w * h > best) {
+            area = work;
+            best = w * h;
+        }
+    }
+    if (!best) return false;
+    window->Move(std::clamp(x, area.x, area.x + std::max(0, area.width - size.x)),
+                 std::clamp(y, area.y, area.y + std::max(0, area.height - size.y)), wxSIZE_ALLOW_MINUS_ONE);
     return true;
 }
 
