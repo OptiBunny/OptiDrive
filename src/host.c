@@ -150,7 +150,11 @@ void host_set_pump_hook(void (*hook)(void)) { pump_hook = hook; }
 
 static Uint64 tick_due_ns(Uint64 n)
 {
-    return clock_start_ns + n * PIT_DIV_GAME * SDL_NS_PER_SECOND / PIT_HZ;
+    /* Multiplying all elapsed PIT cycles by 1e9 wraps after about 4 h 18 min.
+     * Convert whole seconds first, rounding only the remaining fraction. */
+    const Uint64 cycles = n * PIT_DIV_GAME;
+    return clock_start_ns + (cycles / PIT_HZ) * SDL_NS_PER_SECOND
+           + (cycles % PIT_HZ) * SDL_NS_PER_SECOND / PIT_HZ;
 }
 
 static void audio_for_one_tick(void)
