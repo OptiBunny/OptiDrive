@@ -12,12 +12,17 @@
 #include "game/flow.h"
 #include "host.h"
 #include "mouse.h"
+#include "platform/input.h"
+#include "platform/res.h"
 
 u8 mem[MEM_SIZE];
 
 static const char *disk_cars[] = {"cars/Comet", "cars/ExampleLong"};
 int amiga_car_count(void) { return 2; }
 const char *amiga_car_file(int idx) { return disk_cars[idx]; }
+static int replay;
+int amiga_play_again(void) { return replay; }
+void kbd_flush(void) {}
 
 static const char *expected_file;
 static bool writable;
@@ -92,8 +97,29 @@ static void check_stations_and_scores(void)
     assert(saves == 8);
 }
 
+static void check_replay_and_logos(void)
+{
+    for (replay = -1; replay <= 1; replay++) {
+        DSW(DS_demo_mode) = replay != -1;
+        assert(flow_amiga_play_again() == (replay != 1));
+        assert(DSW(DS_demo_mode) == (replay == -1));
+    }
+
+    FarPtr archive = {0, 0x3000}, found = {0};
+    assert(!res_find_optional(archive, "AB  ", &found));
+    wr16(archive.seg, 4, 1);
+    memcpy(mp(archive.seg, 6), "AB\0\0NEXT", 8);
+    assert(res_find_optional(archive, "AB  ", &found));
+    assert(found.off == 0x454e && found.seg == 0x5458);
+    /* A pointer following the name table is not another resource name. */
+    assert(!res_find_optional(archive, "NEXT", &found));
+}
+
 static void check_mouse(void)
 {
+    assert(!mouse_is_quit_hold(2, 1));
+    assert(!mouse_is_quit_hold(1, 600000000));
+    assert(mouse_is_quit_hold(1, 600000001));
     MouseScroll scroll = {0};
     assert(mouse_scroll_step(&scroll, 29, 1) == 0);
     assert(mouse_scroll_step(&scroll, 1, 2) == 1);
@@ -116,7 +142,8 @@ int main(void)
 {
     check_options();
     check_stations_and_scores();
+    check_replay_and_logos();
     check_mouse();
-    puts("Passed options, station routing, score saves and mouse gestures");
+    puts("Passed options, station routing, replay, score saves, logos and mouse gestures");
     return 0;
 }

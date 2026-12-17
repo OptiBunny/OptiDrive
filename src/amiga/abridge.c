@@ -96,7 +96,7 @@ int amiga_car_select(bool demo)
     ahost_menu_begin(true);
     SETD16(D_g_abortKey, 0);
     SETD16(D_demo_mode, demo ? 1 : 0);
-    load_cars_txt(1);
+    /* The list loaded by amiga_open stays live for the lifetime of the disk. */
     s16 r = car_select();
     bool abort = D16(D_g_abortKey) != 0;
     SETD16(D_g_abortKey, 0);
@@ -108,9 +108,12 @@ int amiga_car_select(bool demo)
 int amiga_play_again(void)
 {
     ahost_menu_begin(false);
+    SETD16(D_demo_mode, 0);
     s16 r = play_again_menu();
+    bool timeout = D16(D_demo_mode) != 0;
+    SETD16(D_demo_mode, 0);
     amiga_screens_end();
-    return r;
+    return timeout ? -1 : r;
 }
 
 const char *amiga_car_file(int idx)

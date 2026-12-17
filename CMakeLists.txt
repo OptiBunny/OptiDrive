@@ -27,6 +27,10 @@ file(GLOB_RECURSE TD_AMIGA_SOURCES CONFIGURE_DEPENDS src/amiga/*.c)
 add_executable(testdrive-enhanced ${TD_SOURCES})
 target_include_directories(testdrive-enhanced PRIVATE src)
 target_link_libraries(testdrive-enhanced PRIVATE ${TDE_SDL_TARGET})
+if(MINGW)
+    # Keep compiler debug records out of the shipped game, as in the launcher.
+    target_link_options(testdrive-enhanced PRIVATE $<$<CONFIG:Release>:-s>)
+endif()
 
 if(MSVC)
     target_compile_options(testdrive-enhanced PRIVATE /W3)

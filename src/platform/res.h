@@ -15,6 +15,7 @@ FarPtr load_archive(const char *fname, u16 reserve);           /* 0x8A5B packed 
 FarPtr load_packed_archive(const char *fname, u16 reserve);    /* 0x9A86 */
 FarPtr load_raw_archive(const char *fname, u16 reserve);       /* 0x78A5 tdsnd.snd */
 FarPtr res_find(FarPtr arc, char *name4);                      /* 0x6762 (space-pads name4 in place) */
+bool   res_find_optional(FarPtr arc, const char key[4], FarPtr *entry); /* four bytes, already padded */
 void   res_find_list(FarPtr arc, const char *names, u16 out_seg, u16 out_off); /* 0x94C7 far ptrs to out */
 
 u8     crc8_b8(const u8 *buf, int len, u8 seed);               /* 0x8D8C SCORES checksum */

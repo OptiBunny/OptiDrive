@@ -78,6 +78,8 @@ const char* GreyName(int code) {
 }
 
 const char* BaseName(int key) {
+    // Reject malformed settings before forwarding a code that kb_parse cannot read.
+    if (key & ~(GREY | SHIFT | CTRL | ALT | 0x7F)) return nullptr;
     const int code = key & 0x7F;
     if (key & GREY) return GreyName(code);
     return code < 0x59 ? NAMES[code] : nullptr;

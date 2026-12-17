@@ -42,11 +42,10 @@ u16 kb_key(SDL_Scancode sc);
 /* The modifiers of SDL's modifier state. */
 u16 kb_mods(SDL_Keymod mod);
 
-/* What a key going down does while the bindings apply: the action bound to `key` (with its modifiers), or -1.
- * *drop is set when the key is no action's but is the default key of an action moved elsewhere, so it must
- * not reach the game. */
+/* Exact shortcuts take precedence over driving controls with extra modifiers.
+ * Returns -1 for an unbound key. Set *drop to suppress a moved default and its BIOS aliases. */
 int kb_lookup(u16 key, bool *drop);
-/* Extra modifiers are allowed unless a more specific driving control or an exact
- * command shortcut uses the same key.
+/* Use the same match as kb_lookup. With extra modifiers, prefer the driving
+ * control requiring the most modifiers, then the first action in KbAction.
  * Outside driving, use the default key. */
 bool kb_held(KbAction action);
