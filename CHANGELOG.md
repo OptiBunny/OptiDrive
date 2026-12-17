@@ -15,6 +15,7 @@ OptiDrive is a fork of [Krzysztof Kania’s Test Drive Enhanced v1.2.0](https://
 - **Menus and stations** now shows the Amiga gas station for all five original cars.
 - DOS stations now load the current car at every stop. This fixes a crash after using the Amiga showroom and incorrect car artwork on replay.
 - Skipping the Amiga intro no longer leaves the road visible behind the menu.
+- Leave the Amiga replay menu idle and the showroom cycles through the cars every nine seconds. Returning to the showroom reuses the loaded car list.
 - Restored vehicle-specific starting speeds for Amiga traffic travelling in your direction. The RX-7 exceeds the limit after the first sign and the truck slows down on wide roads.
 
 The menu and station fixes build on [pillowcloud’s diagnosis and proposed changes](https://github.com/kylofon/testdrive-enhanced/pull/4).
@@ -30,12 +31,14 @@ The menu and station fixes build on [pillowcloud’s diagnosis and proposed chan
 
 - Each copy saves `settings.ini` beside the launcher and leaves AppData untouched. If saving fails, the launcher warns you and keeps your changes for the session.
 - Moving the folder preserves paths to files inside it. Fixed path handling for shortcuts, Unicode, dollar signs and trailing separators.
+- If a saved key code is invalid, the launcher uses that control’s default so the game can start.
 
 ### Optional mouse controls
 
 - **Mouse controls** (`--mouse`) are off by default. They add one-button driving, clickable dashboard controls, hover highlights and navigation in both menu styles.
 - Enter high scores with the original editor or the new on-screen keyboard. Both cursor arrows display correctly.
 - You can toggle sound or double-click to pause while holding a driving key.
+- Holding **Quit** for 600 milliseconds works even when you release it between input checks.
 - Leaving the game area, losing focus or overflowing the input queue clears pending clicks and shifts.
 
 OptiDrive adapts [mouse controls, the score keyboard and build improvements](https://github.com/felipe-dos-santos81/testdrive-enhanced/tree/903269eae9fb7368ef0449b84cc165ed7f48c2b1) by [Felipe dos Santos](https://github.com/felipe-dos-santos81), who also contributed the [original Makefile](https://github.com/kylofon/testdrive-enhanced/pull/1). Four mouse commits credit Claude Fable 5.1 as coauthor.
@@ -45,20 +48,25 @@ OptiDrive adapts [mouse controls, the score keyboard and build improvements](htt
 - DOS keeps `SCORES`. Amiga uses `SCORES.AMG`. Cancelling name entry leaves both files unchanged.
 - Failed saves preserve the previous table and show **SCORE NOT SAVED**. Temporary files left by interruptions no longer block new saves.
 - Damaged checksums no longer displace valid scores. If the game cannot safely read the table, it shows **TABLE UNAVAILABLE** and skips saving.
+- An unexpected end marker inside a score file blocks saving. Imported scores still display if a car logo is missing.
 
 ### Controls, files and rendering
 
 - Specific driving shortcuts take priority, so Shift+W can brake without triggering W. Commands such as Pause require their exact modifiers.
+- Taps and held controls use the same bindings. Extra modifiers no longer restore a reassigned default, and keyboard repeats no longer dismiss Pause.
 - Another connected gamepad can take over after a disconnect.
 - A folder named `TD` no longer hides the Amiga disk. The game handles DOS line endings, blank lines and missing final newlines in `CARS.TXT`.
 - The game checks every key binding and Amiga option and rejects invalid numbers and missing path arguments.
-- The road renderer can now copy whole rows at once.
+- Amiga car lists support Windows line endings and a final name without a newline. Incomplete lists stop with an error.
+- Fixed a burst of clock ticks after about four hours and 18 minutes of continuous play.
+- The renderer copies whole rows, keeps one copy of each scaled EGA row and skips scenery hidden by the road.
 
 ### Windows package and builds
 
 - One Windows x64 ZIP includes the game, launcher, instructions, licenses and checksums. Windows builds default to static SDL3. The ZIP needs no separate `SDL3.dll` or wxWidgets DLLs.
 - Separated Windows setup (**Extract All**, game folders and hidden extensions) from the command-line reference. Expanded checks for game data, personal files and missing notices.
 - Added `make rebuild` and lowercase run options. Fixed Clang warnings and an Apple Silicon linker warning.
+- Windows release builds omit debugging records from the game executable. The packager verifies the ZIP and checksum before placing them in the output folder.
 
 ---
 
