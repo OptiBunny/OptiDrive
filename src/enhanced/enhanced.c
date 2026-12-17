@@ -1484,23 +1484,47 @@ static void draw_objects(int b0, int b1)
 
 static float sharpen = 0.4f;               /* unsharp mask amount after the resolve */
 
+/* Scales 2 through 8 resolve four samples. Identical colors survive the
+ * linear-light round trip unchanged, so flat areas need no table lookups. */
+static u32 resolve_four(const u32 *p)
+{
+    const u32 a = p[0], b = p[1], c = p[RW], d = p[RW + 1];
+    if (a == b && a == c && a == d) return a & 0xFFFFFFu;
+    u32 rgb = 0;
+    for (int shift = 0; shift <= 16; shift += 8) {
+        u32 sum = to_linear[a >> shift & 255] + to_linear[b >> shift & 255]
+                + to_linear[c >> shift & 255] + to_linear[d >> shift & 255];
+        rgb |= (u32)to_srgb[(sum + 2) >> 2] << shift;
+    }
+    return rgb;
+}
+
+/* Scale 1 uses a 4 x 4 block. Keep all sixteen values in linear light
+ * until the final rounding step. */
+static u32 resolve_sixteen(const u32 *p)
+{
+    u32 r = 0, g = 0, b = 0;
+    for (int j = 0; j < 4; j++) {
+        for (int i = 0; i < 4; i++) {
+            u32 v = p[j * RW + i];
+            r += to_linear[v >> 16 & 255];
+            g += to_linear[v >> 8 & 255];
+            b += to_linear[v & 255];
+        }
+    }
+    return (u32)to_srgb[(r + 8) >> 4] << 16 | (u32)to_srgb[(g + 8) >> 4] << 8 | to_srgb[(b + 8) >> 4];
+}
+
 /* Output rows [o0, o1): average SSF x SSF samples in linear light. */
 static void resolve_rows(int o0, int o1)
 {
-    u32 n = (u32)(SSF * SSF), h = n / 2;
     for (int y = o0; y < o1; y++) {
         u32 *dst = soft + (size_t)y * OW;
-        for (int x = 0; x < OW; x++) {
-            u32 r = 0, g = 0, b = 0;
-            for (int j = 0; j < SSF; j++) {
-                const u32 *p = col + (size_t)(y * SSF + j) * RW + (size_t)x * SSF;
-                for (int i = 0; i < SSF; i++) {
-                    r += to_linear[p[i] >> 16 & 255];
-                    g += to_linear[p[i] >> 8 & 255];
-                    b += to_linear[p[i] & 255];
-                }
-            }
-            dst[x] = (u32)to_srgb[(r + h) / n] << 16 | (u32)to_srgb[(g + h) / n] << 8 | to_srgb[(b + h) / n];
+        const u32 *p = col + (size_t)y * SSF * RW;
+        if (SSF == 2) {
+            for (int x = 0; x < OW; x++) dst[x] = resolve_four(p + 2 * x);
+        } else {
+            for (int x = 0; x < OW; x++) dst[x] = resolve_sixteen(p + 4 * x);
         }
     }
 }
