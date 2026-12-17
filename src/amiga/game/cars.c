@@ -1,6 +1,7 @@
 /* Cars.txt — port of td 0x10346 load_cars_txt and 0x10402 skip_line (port/amiga/spec/game_flow.md §4), plus two
  * small C-runtime helpers the game code needs on strings in amem[]. */
 #include "game.h"
+#include <string.h>
 
 #include "../aport.h"
 #include "../asymbols.h"
@@ -28,24 +29,44 @@ void load_cars_txt(s16 load)
         SETD16(D_g_fatalInit, 1);
         return;
     }
-    s16 n = 0;                                          /* the original's is uninitialised without a number */
-    amem_scan_ints(D32(D_g_carsTxtPtr), &n, 1);
+    /* The pointer table ends at the first viewport. Do not accept a partial list. */
+    enum { MAX_CARS = (D_g_vpA - D_g_carNames) / 4 };
     APTR p = D32(D_g_carsTxtPtr);
-    if (n > 0 && n < 0x1E) {                            /* the count line is skipped only for 1..29 */
-        skip_line(&p);
-        SETD32(D_g_carsTxtPtr, p);
+    APTR end = p + D32(D_g_loadedSize);
+    int n = 0;
+    while (p < end && (rd8(p) == ' ' || rd8(p) == '\t')) p++;
+    while (p < end && rd8(p) >= '0' && rd8(p) <= '9') {
+        n = n * 10 + rd8(p) - '0';
+        p++;
+        if (n > MAX_CARS) goto invalid;
     }
-    /* n is not clamped: n >= 30 would run over g_carNames[] as in the original (the shipped file has 5) */
-    for (s16 i = 0; i < n; i++) {
-        s16 k = DS16(D_g_numCars);
-        SETD16(D_g_numCars, k + 1);
-        SETD32(D_g_carNames + 4 * (u32)(u16)k, p);
-        APTR next = skip_line(&p);
-        SETD32(D_g_carsTxtPtr, p);
-        /* Bug 11 (README): the original always zeroes next[-1], which is the last character of a last line
-         * without '\n' (skip_line stopped on the NUL). Fixed: only a '\n' is zeroed. */
-        if (g_original_bugs || rd8(next - 1) == '\n') wr8(next - 1, 0);
+    while (p < end && rd8(p) != '\n') p++;
+    if (!n || p + 1 >= end) goto invalid;
+    p++;
+    /* A file ending on a four-byte boundary has no NUL padding. Reuse the
+     * count line's newline for space if the last name has no line ending. */
+    if (rd8(end - 1) != '\n' && rd8(end - 1) != 0) {
+        memmove(ap(p - 1), ap(p), end - p);
+        p--;
+        wr8(end - 1, 0);
     }
+    for (int i = 0; i < n; i++) {
+        APTR name = p;
+        if (p >= end || !rd8(p)) goto invalid;
+        APTR stop = skip_line(&p);
+        bool newline = rd8(stop - 1) == '\n';
+        if (newline || g_original_bugs) stop--;
+        if (!g_original_bugs && stop > name && rd8(stop - 1) == '\r') stop--;
+        if (stop <= name) goto invalid;
+        wr8(stop, 0);
+        SETD32(D_g_carNames + 4 * (u32)i, name);
+    }
+    SETD32(D_g_carsTxtPtr, p);
+    SETD16(D_g_numCars, (u16)n);
+    return;
+
+invalid:
+    SETD16(D_g_fatalInit, 1);
 }
 
 /* Aztec sscanf with "%d" conversions separated by white space: skip white space, optional sign, decimal digits
