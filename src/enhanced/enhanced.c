@@ -856,16 +856,23 @@ static void prepare_background(void)
 /* Valley floor for output row oy (output resolution). */
 static void valley_row(int oy)
 {
-    u32 *dst = valley + (size_t)oy * OW;
     double y = WIN_Y0 + (oy + 0.5) / OK;
     double dy = y - HORIZON;
     if (dy <= 0) return;
+    /* A covered suffix needs no noise samples. Keep even a single exposed
+     * subpixel in any of the rows that contribute to this output row. */
+    int end = 0;
+    for (int r = oy * SSF; r < (oy + 1) * SSF; r++)
+        if (!row_full(r) && row_suffix[r] > end) end = row_suffix[r];
+    if (!end) return;
+    int width = (end + SSF - 1) / SSF;
+    u32 *dst = valley + (size_t)oy * OW;
     double D = 180.0 * VALLEY_H / dy;
     /* approaches HORIZON_HAZE at the horizon, the same amount the mountain feet get, so there is no seam */
     float hz = (float)(HORIZON_HAZE * (1.0 - exp(-D / 45000.0)));
     double contrast = exp(-D / 30000.0);
     Rgb fa = hex(C_FIELD_A), fb = hex(C_FIELD_B), fc = hex(C_FIELD_C), wood = hex(C_WOOD), hazec = hex(C_HAZE);
-    for (int x = 0; x < OW; x++) {
+    for (int x = 0; x < width; x++) {
         double lat = ((x + 0.5) / OK - 120.0) * D / 150.0;
         double wx = cam_x + D * bg_sv + lat * bg_cv, wz = cam_z + D * bg_cv - lat * bg_sv;
         double n = 0.6 * noise2(wx / 2600.0, wz / 2600.0, 11) + 0.4 * noise2(wx / 800.0, wz / 800.0, 23);
@@ -889,7 +896,8 @@ static void draw_background(int b0, int b1)
         const float *pz = zbuf + (size_t)r * RW;
         int oy = r / SSF;
         const u32 *vr = WIN_Y0 + (oy + 0.5) / OK > HORIZON ? valley + (size_t)oy * OW : NULL;
-        for (int c = 0; c < RW; c++) {
+        int end = row_suffix[r];
+        for (int c = 0; c < end; c++) {
             if (pz[c] != Z_INF) continue;
             pm[c] = 4;                              /* the original's open side is colour 4 */
             if (vr) {

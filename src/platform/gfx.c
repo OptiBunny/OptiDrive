@@ -174,14 +174,14 @@ void gfx_set_overlay(bool (*dirty)(void), void (*draw)(u32 *xrgb, int scale))
 bool gfx_compose(u32 *xrgb)
 {
     static u32 base[320 * 200];
-    static u32 *big;                        /* base scaled up to the output size */
-    static int big_scale;
+    static u32 *wide;                       /* one horizontally expanded copy of each EGA row */
+    static int cached_scale;
     int k = out_scale, ow = 320 * k;
-    if (big_scale != k) {
-        free(big);
-        big = k > 1 ? malloc((size_t)ow * (size_t)(200 * k) * sizeof *big) : NULL;
-        big_scale = big || k == 1 ? k : 0;
-        if (!big_scale) return false;
+    if (cached_scale != k) {
+        free(wide);
+        wide = k > 1 ? malloc((size_t)ow * 200 * sizeof *wide) : NULL;
+        cached_scale = wide || k == 1 ? k : 0;
+        if (!cached_scale) return false;
         ega.dirty = true;
     }
     bool base_changed = ega.dirty;
@@ -204,15 +204,19 @@ bool gfx_compose(u32 *xrgb)
         }
         if (k > 1) {
             for (int y = 0; y < 200; y++) {
-                u32 *row = big + (size_t)y * k * ow;
+                u32 *row = wide + (size_t)y * ow;
                 for (int x = 0; x < 320; x++)
                     for (int i = 0; i < k; i++) row[x * k + i] = base[y * 320 + x];
-                for (int j = 1; j < k; j++) memcpy(row + (size_t)j * ow, row, (size_t)ow * sizeof *row);
             }
         }
     }
-    if (k > 1) memcpy(xrgb, big, (size_t)ow * (size_t)(200 * k) * sizeof *big);
-    else memcpy(xrgb, base, sizeof base);
+    if (k > 1) {
+        u32 *dst = xrgb;
+        for (int y = 0; y < 200; y++) {
+            const u32 *row = wide + (size_t)y * ow;
+            for (int j = 0; j < k; j++, dst += ow) memcpy(dst, row, (size_t)ow * sizeof *row);
+        }
+    } else memcpy(xrgb, base, sizeof base);
     if (overlay_draw) overlay_draw(xrgb, k);
     return true;
 }
