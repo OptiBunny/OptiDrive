@@ -32,6 +32,7 @@ The menu and station fixes build on [pillowcloud’s diagnosis and proposed chan
 - Each copy saves `settings.ini` beside the launcher and leaves AppData untouched. If saving fails, the launcher warns you and keeps your changes for the session.
 - Moving the folder preserves paths to files inside it. Fixed path handling for shortcuts, Unicode, dollar signs and trailing separators.
 - If a saved key code is invalid, the launcher uses that control’s default so the game can start.
+- The launcher adjusts a saved window position to keep the controls on screen after a display change.
 
 ### Optional mouse controls
 
@@ -59,7 +60,7 @@ OptiDrive adapts [mouse controls, the score keyboard and build improvements](htt
 - The game checks every key binding and Amiga option and rejects invalid numbers and missing path arguments.
 - Amiga car lists support Windows line endings and a final name without a newline. Incomplete lists stop with an error.
 - Fixed a burst of clock ticks after about four hours and 18 minutes of continuous play.
-- The renderer copies whole rows, keeps one copy of each scaled EGA row and skips scenery hidden by the road.
+- The renderer copies whole rows, keeps one copy of each scaled EGA row and skips scenery hidden by the road. It also averages pixels faster at every scale.
 
 ### Windows package and builds
 
