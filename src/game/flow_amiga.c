@@ -108,10 +108,11 @@ int flow_amiga_car_select(void)
     return 0;
 }
 
-/* play_again_menu's results: 0 the same car, 1 a new one. */
+/* The DOS caller expects 0 for the same car, 1 to enter the showroom. */
 int flow_amiga_play_again(void)
 {
     int r = amiga_play_again();
+    DSW(DS_demo_mode) = (r == -1);
     kbd_flush();
     return r == 1 ? 0 : 1;
 }

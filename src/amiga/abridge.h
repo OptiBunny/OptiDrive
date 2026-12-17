@@ -19,7 +19,7 @@ int amiga_intro(void);
 /* Car selection and showroom (td 0x1B8E6), in attract mode (a 9 s timeout instead of 100 s) when `demo`. Returns
  * the Amiga car index, -1 on the timeout or -2 when Ctrl-R was pressed. */
 int amiga_car_select(bool demo);
-/* "Play again / new car" (td 0x1D5C8). Returns 1 for the same car, 0 for a new one. */
+/* "Play again / new car" (td 0x1D5C8). Returns 1 for the same car, 0 for a new one or -1 on timeout. */
 int amiga_play_again(void);
 /* Use the loaded Amiga tables for stages 0..4. Scores use drive frames at 12 Hz.
  * The first four stages have a station and a time limit in whole seconds. */
