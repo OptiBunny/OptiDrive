@@ -45,7 +45,7 @@ u16 kb_mods(SDL_Keymod mod);
 /* Exact shortcuts take precedence over driving controls with extra modifiers.
  * Returns -1 for an unbound key. Set *drop to suppress a moved default and its BIOS aliases. */
 int kb_lookup(u16 key, bool *drop);
-/* Extra modifiers are allowed unless a more specific driving control or an exact
- * command shortcut uses the same key.
+/* Use the same match as kb_lookup. With extra modifiers, prefer the driving
+ * control requiring the most modifiers, then the first action in KbAction.
  * Outside driving, use the default key. */
 bool kb_held(KbAction action);

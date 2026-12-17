@@ -174,21 +174,33 @@ static bool matches_with_extra_mods(u16 key, u16 binding)
     return (key & ~MODS) == (binding & ~MODS) && (key & binding) == binding;
 }
 
+/* Keydown and held polling must select the same action. Exact shortcuts win.
+ * Otherwise prefer the driving control with the most required modifiers,
+ * keeping the first action in binding order on a tie. */
+static int matching_action(u16 key)
+{
+    int control = -1, best = -1;
+    for (int i = 0; i < KB_COUNT; i++) {
+        if (!ours(i)) continue;
+        const u16 binding = keys[i];
+        if (binding == key) return i;
+        if (i > KB_SHIFT_DOWN || !matches_with_extra_mods(key, binding)) continue;
+        int count = !!(binding & KB_SHIFT) + !!(binding & KB_CTRL) + !!(binding & KB_ALT);
+        if (count > best) {
+            control = i;
+            best = count;
+        }
+    }
+    return control;
+}
+
 int kb_lookup(u16 key, bool *drop)
 {
     init_once();
     *drop = false;
     if (!(key & (GREY | 0x7F))) return -1;      /* a key the game has no code for: never an action without one */
-    for (int i = 0; i < KB_COUNT; i++)
-        if (ours(i) && keys[i] == key) return i;
-    /* A tap or repeat must reach the same control as the held key. Otherwise
-     * e.g. Ctrl+W falls through as a BIOS command even when W accelerates. */
-    int control = -1;
-    for (int i = KB_ACCELERATE; i <= KB_SHIFT_DOWN; i++) {
-        if (!ours(i) || !matches_with_extra_mods(key, keys[i])) continue;
-        if (control < 0 || (keys[i] & keys[control]) == keys[control]) control = i;
-    }
-    if (control >= 0) return control;
+    int action = matching_action(key);
+    if (action >= 0) return action;
     for (int i = 0; i < KB_COUNT; i++)
         if (ours(i) && keys[i] != actions[i].def && matches_with_extra_mods(key, actions[i].def)) {
             *drop = true;                       /* also block aliases such as Shift+P and Ctrl+P */
@@ -203,19 +215,7 @@ bool kb_held(KbAction a)
     const u16 key = active ? keys[a] : actions[a].def;
     const SDL_Scancode sc = active ? scs[a] : def_scs[a];
     if (sc == SDL_SCANCODE_UNKNOWN || !SDL_GetKeyboardState(NULL)[sc]) return false;
-    const u16 need = key & MODS, mods = kb_mods(SDL_GetModState());
-    if ((mods & need) != need) return false;
-    if (!active || mods == need) return true;
-
-    /* Extra modifiers are fine unless they select a more specific binding on this key.
-     * With W for accelerate and Shift+W for brake, reporting both would cancel the brake. */
-    for (int i = 0; i < KB_COUNT; i++) {
-        if (scs[i] != sc || !ours(i)) continue;
-        const u16 other = keys[i] & MODS;
-        /* The six driving controls are polled with extra modifiers allowed.
-         * Commands such as Pause only dispatch on an exact keydown match. */
-        if (i > KB_SHIFT_DOWN && other != mods) continue;
-        if (other != need && (other & need) == need && (mods & other) == other) return false;
-    }
-    return true;
+    const u16 pressed = (u16)((key & ~MODS) | kb_mods(SDL_GetModState()));
+    if (!active) return matches_with_extra_mods(pressed, key);
+    return matching_action(pressed) == (int)a;
 }
