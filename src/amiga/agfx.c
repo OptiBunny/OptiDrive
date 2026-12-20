@@ -357,6 +357,20 @@ static void load_palette(u16 *pal, APTR cm)
     for (u16 i = 0; i < n && i < 32; i++) pal[i] = rd16(table + 2u * i) & 0x0FFF;
 }
 
+static inline u8 plane_pixel(const VpSnap *p, int src_row, int x)
+{
+    int vx = x - p->dx;
+    int col = vx + p->rx;
+    if (vx < 0 || vx >= p->dw || col < 0 || col >= p->bpr * 8 || src_row < 0 || src_row >= p->rows)
+        return 0;
+    u32 off = (u32)src_row * p->bpr + (u32)(col >> 3);
+    u8 bit = (u8)(0x80 >> (col & 7));
+    u8 index = 0;
+    for (int pl = 0; pl < p->depth; pl++)
+        if (p->planes[pl] && (rd8(p->planes[pl] + off) & bit)) index |= (u8)(1 << pl);
+    return index;
+}
+
 static void compose(u32 *out)
 {
     ViewSnap *s = shown_view ? snap_of(shown_view, false) : NULL;
@@ -404,19 +418,17 @@ static void compose(u32 *out)
             continue;
         }
         int src_row = p->ry + (y - p->dy);
-        bool hires = (p->modes & V_HIRES) != 0;
-        for (int x = 0; x < GFX_FRAME_W; x++) {
-            int vx = (hires ? x : x >> 1) - p->dx;         /* pixel in the ViewPort */
-            int col = vx + p->rx;
-            u8 index = 0;
-            if (vx >= 0 && vx < p->dw && col >= 0 && col < p->bpr * 8 && src_row >= 0 && src_row < p->rows) {
-                u32 off = (u32)src_row * p->bpr + (u32)(col >> 3);
-                u8 bit = (u8)(0x80 >> (col & 7));
-                for (int pl = 0; pl < p->depth; pl++)
-                    if (p->planes[pl] && (rd8(p->planes[pl] + off) & bit)) index |= (u8)(1 << pl);
+        if (p->modes & V_HIRES) {
+            for (int x = 0; x < GFX_FRAME_W; x++) {
+                u8 sprite = sprites ? sprrow[x >> 1] : 0;
+                row[x] = xpal[(sprite ? sprite : plane_pixel(p, src_row, x)) & 31];
             }
-            if (sprites && sprrow[x >> 1]) index = sprrow[x >> 1];
-            row[x] = xpal[index & 31];
+        } else {
+            /* Each low-resolution pair shares both the bitplane pixel and sprite. */
+            for (int x = 0; x < GFX_FRAME_W / 2; x++) {
+                u8 sprite = sprites ? sprrow[x] : 0;
+                row[x * 2] = row[x * 2 + 1] = xpal[(sprite ? sprite : plane_pixel(p, src_row, x)) & 31];
+            }
         }
     }
 }

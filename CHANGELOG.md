@@ -13,6 +13,7 @@ OptiDrive is a fork of [Krzysztof Kania’s Test Drive Enhanced v1.2.0](https://
 ### Amiga menus, stations and traffic
 
 - **Menus and stations** now shows the Amiga gas station for all five original cars.
+- The showroom and gas station prefer an exact car name when custom entries share a prefix. Short DOS names such as `counta` still match their Amiga counterparts.
 - DOS stations now load the current car at every stop. This fixes a crash after using the Amiga showroom and incorrect car artwork on replay.
 - Skipping the Amiga intro no longer leaves the road visible behind the menu.
 - Leave the Amiga replay menu idle and the showroom cycles through the cars every nine seconds. Returning to the showroom reuses the loaded car list.
@@ -25,6 +26,8 @@ The menu and station fixes build on [pillowcloud’s diagnosis and proposed chan
 - **Version and Amiga** brings both presets, game rules and all 11 Amiga options together. Each preset selects matching rules. Switching to PC preserves your Amiga choices.
 - Switch tabs without losing edits. **Apply**, **Cancel** and **Reset to defaults** cover all three tabs. Reset preserves paths, launcher preferences and scores.
 - Fixed **All features** when only some options were checked. Clarified the presets, traffic, passing lanes and disk requirements.
+- Cancelling a key reassignment leaves every previous binding intact, even when several controls share the key.
+- The launcher recognises mixed-case disk extensions such as `.AdF` on case-sensitive drives.
 - **About** shows the [OptiDrive](https://github.com/OptiBunny/OptiDrive) version and repository alongside Kania’s name and links.
 
 ### Portable settings
@@ -47,6 +50,7 @@ OptiDrive adapts [mouse controls, the score keyboard and build improvements](htt
 ### High scores
 
 - DOS keeps `SCORES`. Amiga uses `SCORES.AMG`. Cancelling name entry leaves both files unchanged.
+- Blank names and unfinished entries that time out no longer replace a driver. Viewing the table with a zero score no longer prompts for a name.
 - Failed saves preserve the previous table and show **SCORE NOT SAVED**. Temporary files left by interruptions no longer block new saves.
 - Damaged checksums no longer displace valid scores. If the game cannot safely read the table, it shows **TABLE UNAVAILABLE** and skips saving.
 - An unexpected end marker inside a score file blocks saving. Imported scores still display if a car logo is missing.
@@ -57,10 +61,11 @@ OptiDrive adapts [mouse controls, the score keyboard and build improvements](htt
 - Taps and held controls use the same bindings. Extra modifiers no longer restore a reassigned default, and keyboard repeats no longer dismiss Pause.
 - Another connected gamepad can take over after a disconnect.
 - A folder named `TD` no longer hides the Amiga disk. The game handles DOS line endings, blank lines and missing final newlines in `CARS.TXT`.
-- The game checks every key binding and Amiga option and rejects invalid numbers and missing path arguments.
+- The game checks every key binding and Amiga option. It rejects unmapped key codes, invalid numbers and missing path arguments. A key code of zero still clears a binding.
 - Amiga car lists support Windows line endings and a final name without a newline. Incomplete lists stop with an error.
 - Fixed a burst of clock ticks after about four hours and 18 minutes of continuous play.
 - The renderer copies whole rows, keeps one copy of each scaled EGA row and skips scenery hidden by the road. It also averages pixels faster at every scale.
+- Amiga screens reuse low-resolution pixels and skip background pixels hidden by sprites. The road renderer does less work on clouds and mountains. It retries on the next frame if it runs out of memory for mist.
 
 ### Windows package and builds
 
@@ -68,6 +73,7 @@ OptiDrive adapts [mouse controls, the score keyboard and build improvements](htt
 - Separated Windows setup (**Extract All**, game folders and hidden extensions) from the command-line reference. Expanded checks for game data, personal files and missing notices.
 - Added `make rebuild` and lowercase run options. Fixed Clang warnings and an Apple Silicon linker warning.
 - Windows release builds omit debugging records from the game executable. The packager verifies the ZIP and checksum before placing them in the output folder.
+- The packager checks for local paths in documentation and programs, including redirected folders, network shares and UTF-16 text.
 
 ---
 

@@ -97,8 +97,12 @@ wxString FindAmigaDisk(const wxString& path) {
     if (!FindFile(path, "td").empty()) return "td";
     wxDir folder(path);
     wxString adf;
-    if (folder.IsOpened() && (folder.GetFirst(&adf, "*.adf", wxDIR_FILES) || folder.GetFirst(&adf, "*.ADF", wxDIR_FILES)))
-        return adf;
+    // Match the game's case-insensitive lookup on case-sensitive filesystems too.
+    if (folder.IsOpened() && folder.GetFirst(&adf, wxEmptyString, wxDIR_FILES)) {
+        do {
+            if (wxFileName(adf).GetExt().CmpNoCase("adf") == 0) return adf;
+        } while (folder.GetNext(&adf));
+    }
     return wxString();
 }
 
