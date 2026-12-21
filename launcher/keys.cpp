@@ -174,6 +174,20 @@ void Save(const Bindings& bindings) {
     for (int i = 0; i < ACTION_COUNT; ++i) settings::SetInt(SECTION, ACTIONS[i].name, bindings[i]);
 }
 
+bool Reassign(Bindings& bindings, int action, int key, const std::function<bool(int)>& confirm) {
+    if (key < 0 || key == bindings[action]) return false;
+    if (key != 0) {
+        for (int other = 0; other < ACTION_COUNT; ++other) {
+            if (other == action || bindings[other] != key) continue;
+            if (!confirm(other)) return false;
+        }
+        // A later refusal must leave every earlier binding untouched.
+        std::replace(bindings.begin(), bindings.end(), key, 0);
+    }
+    bindings[action] = key;
+    return true;
+}
+
 wxString Name(int key) {
     const char* base = BaseName(key);
     if (!base) return "(none)";

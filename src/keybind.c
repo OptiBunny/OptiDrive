@@ -121,10 +121,13 @@ static SDL_Scancode scancode_of(u16 key)
     return SDL_SCANCODE_UNKNOWN;
 }
 
-static void bind(int i, u16 key)
+static bool bind(int i, u16 key)
 {
+    SDL_Scancode sc = scancode_of(key);
+    if (key && sc == SDL_SCANCODE_UNKNOWN) return false;
     keys[i] = key;
-    scs[i] = scancode_of(key);
+    scs[i] = sc;
+    return true;
 }
 
 static void init_once(void)
@@ -157,8 +160,7 @@ bool kb_parse(const char *spec)
         if ((*end && *end != ',') || (code & ~(unsigned long)(MODS | GREY | 0x7F))) return false;
         int i = 0;
         while (i < KB_COUNT && (strlen(actions[i].name) != len || strncmp(actions[i].name, spec, len))) i++;
-        if (i == KB_COUNT) return false;
-        bind(i, (u16)code);
+        if (i == KB_COUNT || !bind(i, (u16)code)) return false;
         if (!*end) return true;
         spec = end + 1;
     }

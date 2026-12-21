@@ -853,19 +853,13 @@ void LauncherFrame::ShowEditedKeys() {
 void LauncherFrame::ChangeKey(int action) {
     const keys::Action& a = keys::ACTIONS[action];
     const int key = keys::AskKey(this, a.label);
-    if (key < 0 || key == edited_[action]) return;
-    if (key != 0) {
-        for (int other = 0; other < keys::ACTION_COUNT; ++other) {
-            if (other == action || edited_[other] != key) continue;
-            const wxString question = wxString::Format(
-                "%s is already the key for %s.\n\nUse it for %s instead? %s will have no key.", keys::Name(key),
-                keys::ACTIONS[other].label, a.label, keys::ACTIONS[other].label);
-            if (wxMessageBox(question, "Key bindings", wxYES_NO | wxICON_QUESTION, this) != wxYES) return;
-            edited_[other] = 0;
-        }
-    }
-    edited_[action] = key;
-    ShowEditedKeys();
+    const auto confirm = [&](int other) {
+        const wxString question = wxString::Format(
+            "%s is already the key for %s.\n\nUse it for %s instead? %s will have no key.", keys::Name(key),
+            keys::ACTIONS[other].label, a.label, keys::ACTIONS[other].label);
+        return wxMessageBox(question, "Key bindings", wxYES_NO | wxICON_QUESTION, this) == wxYES;
+    };
+    if (keys::Reassign(edited_, action, key, confirm)) ShowEditedKeys();
 }
 
 void LauncherFrame::About() {

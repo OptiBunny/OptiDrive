@@ -8,6 +8,7 @@
 
 #include <wx/string.h>
 
+#include <functional>
 #include <vector>
 
 class wxWindow;
@@ -43,6 +44,9 @@ using Bindings = std::vector<int>;
 Bindings Defaults();
 Bindings Load();
 void Save(const Bindings& bindings);
+
+// Ask about each conflicting action before transferring the binding.
+bool Reassign(Bindings& bindings, int action, int key, const std::function<bool(int)>& confirm);
 
 // "Shift+F", "Up"; "(none)" for 0.
 wxString Name(int key);

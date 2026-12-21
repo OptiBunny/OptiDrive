@@ -801,15 +801,33 @@ static void move_clouds(void)
     }
 }
 
-/* The cloud colour over the sky at (x, y), or 0 where no cloud is (clouds are opaque pixel art). */
-static u32 cloud_at(double x, double y)
+typedef struct {
+    const u32 *pixels;
+    double left;
+    int width;
+} CloudRow;
+
+/* Find the visible cloud strips once per scanline, front to back. Each worker
+ * keeps its own list. Most sky rows have no clouds at all. */
+static int cloud_rows(CloudRow rows[4], double y)
 {
+    int count = 0;
     for (int i = 3; i >= 0; i--) {
         const AmigaImage *c = am_cloud[i];
         if (!c) continue;
-        int ix = (int)floor(x - (cloud_x[i] - c->hx)), iy = (int)floor(y - (HORIZON - CLOUD_DY[i] - c->hy));
-        if (ix < 0 || iy < 0 || ix >= c->w || iy >= c->h) continue;
-        u32 p = c->px[iy * c->w + ix];
+        int iy = (int)floor(y - (HORIZON - CLOUD_DY[i] - c->hy));
+        if (iy < 0 || iy >= c->h) continue;
+        rows[count++] = (CloudRow){ c->px + iy * c->w, cloud_x[i] - c->hx, c->w };
+    }
+    return count;
+}
+
+static u32 cloud_at(const CloudRow *rows, int count, double x)
+{
+    for (int i = 0; i < count; i++) {
+        int ix = (int)floor(x - rows[i].left);
+        if (ix < 0 || ix >= rows[i].width) continue;
+        u32 p = rows[i].pixels[ix];
         if (p >> 24) return p & 0xFFFFFF;
     }
     return 0;
@@ -897,19 +915,30 @@ static void draw_background(int b0, int b1)
         int oy = r / SSF;
         const u32 *vr = WIN_Y0 + (oy + 0.5) / OK > HORIZON ? valley + (size_t)oy * OW : NULL;
         int end = row_suffix[r];
+        CloudRow clouds[4];
+        int count = amiga.sky && !vr ? cloud_rows(clouds, yc) : 0;
+        /* Mountain colours and haze vary only by row. */
+        u32 near_rgb = 0, far_rgb = 0, snow_rgb = 0;
+        if (!vr && !amiga.sky) {
+            near_rgb = blend(mn, C_HAZE, 0.05f + (HORIZON_HAZE - 0.05f) * mist[r]);
+            /* mf already carries 0.2 haze. */
+            far_rgb = blend(mf, C_HAZE, 0.05f + 0.45f * mist[r]);
+            snow_rgb = blend(sn, C_HAZE, 0.05f + 0.45f * mist[r]);
+        }
         for (int c = 0; c < end; c++) {
             if (pz[c] != Z_INF) continue;
             pm[c] = 4;                              /* the original's open side is colour 4 */
             if (vr) {
                 pc[c] = vr[c / SSF];
-            } else if (yc >= near_top[c]) {
-                pc[c] = blend(mn, C_HAZE, 0.05f + (HORIZON_HAZE - 0.05f) * mist[r]);
-            } else if (yc >= far_top[c]) {
-                /* mf already carries 0.2 haze: 1 - 0.8 * (1 - 0.5) = HORIZON_HAZE at the foot */
-                pc[c] = blend(yc < snow[c] ? sn : mf, C_HAZE, 0.05f + 0.45f * mist[r]);
-            } else {
-                u32 cl = amiga.sky ? cloud_at((c + 0.5) / Q, yc) : 0;
+            } else if (amiga.sky) {
+                u32 cl = count ? cloud_at(clouds, count, (c + 0.5) / Q) : 0;
                 pc[c] = cl ? cl : sky[r];
+            } else if (yc >= near_top[c]) {
+                pc[c] = near_rgb;
+            } else if (yc >= far_top[c]) {
+                pc[c] = yc < snow[c] ? snow_rgb : far_rgb;
+            } else {
+                pc[c] = sky[r];
             }
         }
     }
@@ -1624,8 +1653,7 @@ static bool ensure_buffers(void)
     soft = xrealloc(soft, op * sizeof *soft);
     out = xrealloc(out, op * sizeof *out);
     if (!col || !mat || !zbuf || !row_claimed || !row_filled || !row_suffix || !sky || !cliff_jag || !hill_jag
-        || !far_top
-        || !near_top || !snow || !valley || !soft || !out) {
+        || !mist || !far_top || !near_top || !snow || !valley || !soft || !out) {
         OK = 0;
         return false;
     }

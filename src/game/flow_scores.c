@@ -30,7 +30,7 @@ int high_scores(s32 new_score)
     const char *notice = NULL;
     if (!scores_load(names, scores, cars)) {
         notice = "TABLE UNAVAILABLE";
-    } else if (new_score > scores[7] &&
+    } else if (new_score > 0 && new_score > scores[7] &&
                scores_enter_name(new_score, DSS(DS_g_selectedCar), names, scores, cars)) {
         if (!scores_save(names, scores, cars)) notice = "SCORE NOT SAVED";
     }
@@ -168,7 +168,9 @@ bool scores_enter_name(s32 score, int car, char *names, s32 *scores, char *cars)
     gfx_draw_text(DSTR(0x32C), 0x14, 0xB4);               /* "Enter your name:" */
     draw_rect_outline(0xAC, 0xAF, 0x13C, 0xBE, 0xFF);     /* colour 0xFFFF */
     text_input_line(name, 15, 0xB8, 0xB4, 3000);
-    if (name[0] != 0) {
+    /* The editor starts with fifteen spaces. Blank input must not evict a driver. */
+    const bool submitted = name[strspn(name, " ")] != 0;
+    if (submitted) {
         int i, j;
         for (i = 0; i < 8; i++)
             if (scores[i] < score) break;                 /* hi signed, lo unsigned = signed long < */
@@ -182,7 +184,7 @@ bool scores_enter_name(s32 score, int car, char *names, s32 *scores, char *cars)
         scores[i] = score;
     }
     flow_song_stop();
-    return name[0] != 0;
+    return submitted;
 }
 
 /* 0x162E scores_save — game_flow.md §4 (verified) */

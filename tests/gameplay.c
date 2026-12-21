@@ -47,6 +47,35 @@ bool host_save_game_file(const char *name, const void *data, size_t size)
     return writable;
 }
 
+static void check_feature_sets(const char *rules)
+{
+    /* Check individual destinations independently of the parser's table. */
+    static const struct { const char *name; const bool *value; } features[] = {
+        {"intro", &amiga.intro}, {"menu", &amiga.menu}, {"dashboards", &amiga.dashboards},
+        {"music", &amiga.music}, {"projection", &amiga.projection}, {"sky", &amiga.sky},
+        {"cliffs", &amiga.cliffs}, {"traffic", &amiga.traffic}, {"cops", &amiga.cops},
+        {"wide-roads", &amiga.wide_roads}, {"signs", &amiga.signs},
+    };
+    enum { COUNT = sizeof features / sizeof features[0] };
+    if (rules) assert(amiga_parse_rules(rules));
+    for (unsigned mask = 0; mask < (1u << COUNT); mask++) {
+        amiga = (AmigaOpts){0};
+        char list[128];
+        size_t used = 0;
+        for (int i = 0; i < COUNT; i++) {
+            if (!(mask & (1u << i))) continue;
+            int n = snprintf(list + used, sizeof list - used, "%s%s", used ? "," : "", features[i].name);
+            assert(n > 0 && (size_t)n < sizeof list - used);
+            used += (size_t)n;
+        }
+        if (mask) assert(amiga_parse(list));
+        for (int i = 0; i < COUNT; i++)
+            assert(*features[i].value == ((mask & (1u << i)) != 0));
+        assert(amiga_any() == (mask != 0));
+        assert(amiga_rules() == (rules ? strcmp(rules, "amiga") == 0 : mask != 0));
+    }
+}
+
 static void check_options(void)
 {
     assert(!amiga_any() && !amiga_rules());
@@ -61,6 +90,11 @@ static void check_options(void)
     assert(!amiga_parse("menu,"));
     assert(!amiga_parse(",sky"));
     assert(!amiga_parse("sky,,music"));
+
+    /* Explicit overrides persist, so exercise the default first. */
+    check_feature_sets(NULL);
+    check_feature_sets("dos");
+    check_feature_sets("amiga");
 }
 
 static void check_stations_and_scores(void)

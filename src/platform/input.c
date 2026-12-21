@@ -681,8 +681,10 @@ int text_input_line(char *buf, int maxlen, s16 x, s16 y, u16 timeout)
 
     for (;;) {
         int key = mouse_ui_capture ? osk_key(buf, pos, cur_h, timeout) : menu_key();
-        if (key == -2) { buf[0] = 0; break; }  /* CANCEL */
-        if (key == -1) break;                   /* timeout */
+        if (key == -2 || key == -1) {           /* CANCEL or timeout */
+            buf[0] = 0;
+            break;
+        }
         if (key == 0x0D) break;                 /* Enter */
         set_deadline(timeout);                  /* idle timeout restarts after every other key */
 

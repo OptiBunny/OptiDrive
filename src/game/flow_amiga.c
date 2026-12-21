@@ -23,19 +23,32 @@ void flow_amiga_start(void)
 
 /* The DOS car with the Amiga car's name: Cars.txt names "cars/P911t", CARS.TXT "p911t" (8.3: "counta" for
  * "Countach"). -1 if there is none. */
-static int dos_car_of(int amiga_idx)
+static int dos_car_of(int amiga_idx, bool *exact)
 {
+    if (exact) *exact = false;
     const char *file = amiga_car_file(amiga_idx);
     const char *base = strrchr(file, '/');
     base = base ? base + 1 : file;
+    int match = -1;
+    size_t longest = 0;
     for (int i = 0; i < DSS(DS_g_numCars); i++) {
         const char *dos = flow_car_name(i);
         size_t n = strlen(dos);
         size_t k = 0;
         while (k < n && base[k] && tolower((unsigned char)dos[k]) == tolower((unsigned char)base[k])) k++;
-        if (n && k == n) return i;
+        if (n && k == n) {
+            if (!base[k]) {
+                if (exact) *exact = true;
+                return i;
+            }
+            /* Prefer the most specific abbreviation if no exact name exists. */
+            if (n > longest) {
+                match = i;
+                longest = n;
+            }
+        }
     }
-    return -1;
+    return match;
 }
 
 /* Use the showroom's mapping in reverse, including the DOS Countach abbreviation.
@@ -45,9 +58,14 @@ int flow_amiga_station_car(void)
     if (!amiga.menu) return -1;
     int selected = DSS(DS_g_selectedCar);
     if (selected < 0 || selected >= DSS(DS_g_numCars)) return -1;
-    for (int i = 0; i < amiga_car_count(); i++)
-        if (dos_car_of(i) == selected) return i;
-    return -1;
+    int match = -1;
+    for (int i = 0; i < amiga_car_count(); i++) {
+        bool exact;
+        if (dos_car_of(i, &exact) != selected) continue;
+        if (exact) return i;
+        if (match < 0) match = i;
+    }
+    return match;
 }
 
 /* The songs: the DOS one, or the Amiga one in its place (Amiga music). */
@@ -96,7 +114,7 @@ int flow_amiga_car_select(void)
     flow_song_stop();
     kbd_flush();
     if (r == -2) return 1;                                /* Ctrl-R: the Amiga goes back to the title */
-    int car = r >= 0 ? dos_car_of(r) : -1;
+    int car = r >= 0 ? dos_car_of(r, NULL) : -1;
     if (car < 0) {                                        /* attract mode, or a car the DOS game hasn't */
         car = DSS(DS_g_numCars) > 0 ? crt_rand() % DSS(DS_g_numCars) : 0;
         DSS(DS_g_selectedCar) = (s16)car;
