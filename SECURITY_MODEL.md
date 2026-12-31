@@ -19,4 +19,6 @@ A failed write can corrupt a score table or configuration file. A capture can ex
 
 Use trusted sources for dependencies and runtime libraries. Check their versions, then inspect the complete package inventory and notices for unexpected code, private material or original game data. External publication requires separate approval.
 
+The optional Windows CRT build compiles a fixed set of hash-checked presets, shader sources and lookup textures. Keep the inputs outside the checkout. Use trusted build tools and treat an input mismatch as a failed build. Launcher settings and command-line arguments can select only built-in presets. They must never supply shader code, library names or texture paths.
+
 Follow the [private reporting guidance](SECURITY.md) for sensitive findings.

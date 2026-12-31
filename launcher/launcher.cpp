@@ -58,6 +58,25 @@ const int MIN_SCALE = 1, MAX_SCALE = 6, DEFAULT_SCALE = 3;
 const int MIN_RES = 1, MAX_RES = 8;
 const int MAX_FRAME_RATE = 240;
 
+#ifdef TDE_CRT
+constexpr bool CRT_AVAILABLE = true;
+#else
+constexpr bool CRT_AVAILABLE = false;
+#endif
+
+// Keep stable names in settings.ini and on the command line, independent of the labels.
+constexpr struct CrtPreset {
+    const char* name;
+    const wchar_t* label;
+} CRT_PRESETS[] = {
+    {"off", L"Off"},
+    {"high-clean", L"High Res – Clean"},
+    {"high-dirty", L"High Res – Dirty"},
+    {"low-clean", L"Low Res – Clean"},
+    {"low-dirty", L"Low Res – Dirty"},
+};
+constexpr int CRT_COUNT = static_cast<int>(sizeof CRT_PRESETS / sizeof CRT_PRESETS[0]);
+
 #ifdef __WXMSW__
 HRESULT CALLBACK AboutCallback(HWND hwnd, UINT msg, WPARAM, LPARAM lp, LONG_PTR) {
     if (msg == TDN_HYPERLINK_CLICKED)
@@ -114,6 +133,11 @@ Look LoadLook() {
     look.resScale = wxMax(MIN_RES, wxMin(MAX_RES, settings::GetInt(SECTION, "Resolution", look.resScale)));
     look.spriteMax = settings::GetInt(SECTION, "SpriteDetailMax", 1) != 0;
     look.frameRate = wxMax(0, wxMin(MAX_FRAME_RATE, settings::GetInt(SECTION, "FrameRate", look.frameRate)));
+    if (CRT_AVAILABLE) {
+        const wxString name = settings::GetString(SECTION, "CrtShader", "off");
+        for (int i = 1; i < CRT_COUNT; ++i)
+            if (name == CRT_PRESETS[i].name) look.crt = i;
+    }
     return look;
 }
 
@@ -121,6 +145,8 @@ void SaveLook(const Look& look) {
     settings::SetInt(SECTION, "Resolution", look.resScale);
     settings::SetInt(SECTION, "SpriteDetailMax", look.spriteMax ? 1 : 0);
     settings::SetInt(SECTION, "FrameRate", look.frameRate);
+    // Keep an existing preference intact if this build cannot use it.
+    if (CRT_AVAILABLE) settings::SetString(SECTION, "CrtShader", CRT_PRESETS[look.crt].name);
 }
 
 wxString LoadPath(const char* key, const wxString& def) {
@@ -445,6 +471,15 @@ wxWindow* LauncherFrame::CreateGraphicsPage(wxWindow* parent) {
     rateRow->Add(frameRate_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
     rateRow->Add(new wxStaticText(pb, wxID_ANY, "frames a second"), 0, wxALIGN_CENTER_VERTICAL);
     grid->Add(rateRow, 0, wxALIGN_CENTER_VERTICAL);
+    crt_ = ChoiceRow(pb, grid, "CR&T shader (Retro Crisis):",
+                     "Low Res shows stronger scanlines. High Res gives a sharper picture. "
+                     "Dirty blends dithered colors more than Clean. Works with both PC and Amiga. "
+                     "Press F12 in the game to cycle shaders without changing this setting.");
+    for (const auto& preset : CRT_PRESETS) crt_->Append(preset.label);
+    if (!CRT_AVAILABLE) {
+        crt_->SetToolTip("This build does not include CRT shaders.");
+        crt_->Disable();
+    }
     box->Add(grid, 0, wxALL, gap);
 
     auto* defaults = new wxButton(page, wxID_ANY, "Reset &graphics");
@@ -658,6 +693,7 @@ void LauncherFrame::Play() {
     options.resScale = look_.resScale;
     options.spriteMax = look_.spriteMax;
     options.frameRate = look_.frameRate;
+    if (CRT_AVAILABLE && look_.crt != 0) options.crt = CRT_PRESETS[look_.crt].name;
     options.keys = keys::Argument(bindings_);
     if (AmigaChosen()) {
         for (int i = 0; i < AMIGA_FEATURE_COUNT; ++i) {
@@ -824,6 +860,7 @@ void LauncherFrame::ShowLook(const Look& look) {
     resolution_->SetSelection(look.resScale - MIN_RES);
     detail_->SetSelection(look.spriteMax ? 0 : 1);
     frameRate_->SetValue(look.frameRate);
+    crt_->SetSelection(look.crt);
 }
 
 Look LauncherFrame::EditedLook() const {
@@ -831,6 +868,8 @@ Look LauncherFrame::EditedLook() const {
     look.resScale = resolution_->GetSelection() + MIN_RES;
     look.spriteMax = detail_->GetSelection() == 0;
     look.frameRate = frameRate_->GetValue();
+    const int crt = crt_->GetSelection();
+    if (crt > 0 && crt < CRT_COUNT) look.crt = crt;
     return look;
 }
 

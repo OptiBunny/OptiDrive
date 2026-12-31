@@ -55,6 +55,7 @@ Use one `--amiga` list without spaces. You need the Amiga disk for any of these 
 | --- | --- |
 | `--scale N` | Set the initial window to a positive whole multiple of 320×240. The default of 3 gives 960×720. |
 | `--res-scale N` | Draw the road at 1 to 8 times 320×200. The default of 4 gives 1280×800. |
+| `--crt off\|low-clean\|low-dirty\|high-clean\|high-dirty` | Select a Retro Crisis DOS Flat display preset. The default is `off`. See [Windows shader builds](#optional-crt-shaders-on-windows). |
 | `--frame-rate FPS` | Set a whole number of frames per second while driving. The default is 60. Use 0 for no limit. |
 | `--sprite-detail max` or `--sprite-detail auto` | Use the most detailed sprites everywhere by default, or select sprites by distance with `auto`. |
 | `--fullscreen` | Start in full screen. Alt+Enter switches during play. |
@@ -84,6 +85,26 @@ The last command needs your DOS game files. Compiling does not.
 Fresh Windows builds expect the static SDL3 library, `SDL3::SDL3-static`. If CMake cannot locate it, add `-DSDL3_DIR=path/to/lib/cmake/SDL3` to the configure command. The directory must contain `SDL3Config.cmake`.
 
 If you have a shared-only SDK, add `-DTDE_STATIC_SDL=OFF` to use the SDK’s preferred library. Other platforms use that setting by default. Existing build directories keep the cached value. If your build uses shared libraries, keep the required DLLs beside the program.
+
+### Optional CRT shaders on Windows
+
+Build the game and launcher together on Windows. The regular build leaves this feature out. Use SDL 3.4 or newer with PNG support, Python 3.10 or newer, the Windows Direct3D compiler development files, glslang and SPIRV-Cross. Put `glslang` (or `glslangValidator`) and `spirv-cross` on your build path. The local Windows build used glslang 16.7.0 and SPIRV-Cross 1.4.370.0.
+
+From the source folder, use a dedicated directory outside the checkout for the original shader inputs. Only the first command needs network access when that directory is missing.
+
+```bash
+python tools/prepare_crt.py --output ../optidrive-crt-inputs
+cmake -S . -B build-crt -G Ninja -DCMAKE_BUILD_TYPE=Release -DTDE_CRT=ON -DTDE_CRT_ASSETS=../optidrive-crt-inputs
+cmake --build build-crt
+```
+
+The preparation tool checks the original files against pinned SHA-256 values. Add `--check` to verify an existing directory offline. The build compiles 18 passes and embeds the resulting shaders, the four lookup textures and the preset values in the game. The build tools, RetroArch and external shader files are unnecessary at play time.
+
+The game uses Direct3D 11 feature level 11.0 or higher for the effect. It picks the nearest preset family by the height of the displayed 4:3 picture. Below 1260 pixels it uses 1080p tuning, from 1260 through 1799 it uses 1440p, and from 1800 it uses 4K. Resizing can change that tuning. The Low Res or High Res choice stays yours. If the device cannot run the shader the game reports the fallback on standard error and displays the unfiltered picture.
+
+**F12** advances from the current preset in the order `off` → `high-clean` → `high-dirty` → `low-clean` → `low-dirty` → `off`. Each press changes just this session. A driving action bound to F12 takes precedence while driving.
+
+The [Retro Crisis GDV-NTSC presets](https://github.com/RetroCrisis/Retro-Crisis-GDV-NTSC/releases/tag/20260927) ship with a GPLv3 licence. The [Guest Advanced NTSC sources and lookup textures](https://github.com/libretro/slang-shaders/tree/3f4b8a3570d77de3f954effe053f62e855350885/crt/shaders/guest) have their own notices. Keep the sources and the prepared `licenses` folder together. Before distributing a shader build, verify the terms for every pass and texture and meet the applicable notice and corresponding source requirements.
 
 ### Apple Silicon
 

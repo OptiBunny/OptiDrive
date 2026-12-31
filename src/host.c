@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "crt.h"
 #include "keybind.h"
 #include "platform/input.h"
 
@@ -15,6 +16,11 @@
 static SDL_Window *window;
 static SDL_Renderer *renderer;
 static SDL_Texture *texture;
+#ifdef TDE_CRT
+static enum CrtMode crt_mode;
+static const char *crt_notice;
+static Uint64 crt_notice_until;
+#endif
 static SDL_AudioStream *audio;
 static SDL_Gamepad *gamepad;
 static char *game_dir;
@@ -50,6 +56,16 @@ static double samples_per_tick_frac;
 static void process_events(void);
 static void pool_shutdown(void);
 
+void crt_set_mode(enum CrtMode mode)
+{
+#ifdef TDE_CRT
+    crt_mode = mode;
+#else
+    if (mode != CRT_OFF)
+        fprintf(stderr, "CRT shaders are not included in this build. Using the normal display.\n");
+#endif
+}
+
 bool host_init(const char *dir, int window_scale)
 {
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) {
@@ -58,11 +74,26 @@ bool host_init(const char *dir, int window_scale)
     }
     game_dir = SDL_strdup(dir);
     if (window_scale < 1) window_scale = 3;
+#ifdef TDE_CRT
+    /* F12 can enable the filter after startup. Its deferred context needs a
+     * thread-safe device, but the shader resources stay lazy until first use. */
+    SDL_SetHint(SDL_HINT_RENDER_DIRECT3D_THREADSAFE, "1");
+    window = SDL_CreateWindow("Test Drive Enhanced", 320 * window_scale, 240 * window_scale,
+                              SDL_WINDOW_RESIZABLE);
+    if (window && !SDL_GetHint(SDL_HINT_RENDER_DRIVER)) renderer = SDL_CreateRenderer(window, "direct3d11");
+    if (window && !renderer) renderer = SDL_CreateRenderer(window, NULL);
+    if (!renderer) {
+        fprintf(stderr, "window/renderer failed: %s\n", SDL_GetError());
+        if (window) SDL_DestroyWindow(window);
+        return false;
+    }
+#else
     if (!SDL_CreateWindowAndRenderer("Test Drive Enhanced", 320 * window_scale, 240 * window_scale,
                                      SDL_WINDOW_RESIZABLE, &window, &renderer)) {
         fprintf(stderr, "window/renderer failed: %s\n", SDL_GetError());
         return false;
     }
+#endif
     SDL_SetRenderVSync(renderer, 1);
     /* The frame texture is created by host_set_frame_source() once its size is known. */
 
@@ -84,6 +115,9 @@ bool host_init(const char *dir, int window_scale)
 void host_shutdown(void)
 {
     pool_shutdown();
+#ifdef TDE_CRT
+    crt_reset();
+#endif
     if (gamepad) SDL_CloseGamepad(gamepad);
     if (audio) SDL_DestroyAudioStream(audio);
     if (texture) SDL_DestroyTexture(texture);
@@ -200,15 +234,53 @@ static void shot(void)
     SDL_DestroySurface(s);
 }
 
+#ifdef TDE_CRT
+static void show_crt_notice(const char *text)
+{
+    crt_notice = text;
+    crt_notice_until = SDL_GetTicksNS() + 1200 * SDL_NS_PER_MS;
+}
+
+/* Draw after filtering, at the same relative size on the DOS and Amiga screens. */
+static void draw_crt_notice(void)
+{
+    const float scale = frame_w / 480.0f;
+    const float cell = SDL_DEBUG_TEXT_FONT_CHARACTER_SIZE;
+    SDL_FRect box = { 6, 6, cell * (float)strlen(crt_notice) + 10, cell + 8 };
+    if (!SDL_SetRenderScale(renderer, scale, scale)) return;
+    SDL_RenderFillRect(renderer, &box);
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+    SDL_RenderDebugText(renderer, box.x + 5, box.y + 4, crt_notice);
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    SDL_SetRenderScale(renderer, 1, 1);
+}
+#endif
+
 static void present(void)
 {
     if (!texture) return;
     shot();
     SDL_UpdateTexture(texture, NULL, frame, frame_w * 4);
+    SDL_Texture *shown = texture;
+#ifdef TDE_CRT
+    if (crt_mode != CRT_OFF) {
+        shown = crt_filter(renderer, texture, crt_mode);
+        if (!shown) {
+            fprintf(stderr, "CRT shader unavailable. Using the normal display.\n");
+            crt_reset();
+            crt_mode = CRT_OFF;
+            show_crt_notice("CRT unavailable");
+            shown = texture;
+        }
+    }
+#endif
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
     SDL_FRect dst = { 0, 0, (float)frame_w, (float)(frame_w * 3 / 4) };
-    SDL_RenderTexture(renderer, texture, NULL, &dst);
+    SDL_RenderTexture(renderer, shown, NULL, &dst);
+#ifdef TDE_CRT
+    if (crt_notice) draw_crt_notice();
+#endif
     SDL_RenderPresent(renderer);
 }
 
@@ -230,6 +302,12 @@ void host_pump(void)
 
     bool worked = false;
     Uint64 now = SDL_GetTicksNS();
+#ifdef TDE_CRT
+    if (crt_notice && now >= crt_notice_until) {
+        crt_notice = NULL;
+        repaint = true;  /* also erase the label on a static screen */
+    }
+#endif
     int budget = 50;                                /* at most 0.5 s of catch-up per call */
     while (tick_due_ns(ticks_run + 1) <= now && budget-- > 0) {
         ticks_run++;
@@ -535,15 +613,51 @@ static void mouse_event(SDL_Event *ev)
     mouse_tail = next;
 }
 
+#ifdef TDE_CRT
+static bool crt_shortcut(const SDL_KeyboardEvent *key)
+{
+    if (key->scancode != SDL_SCANCODE_F12 ||
+        (key->mod & (SDL_KMOD_SHIFT | SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI))) return false;
+    bool drop;
+    return !kb_active() || kb_lookup(kb_key(key->scancode), &drop) < 0;
+}
+
+static void cycle_crt(void)
+{
+    /* The compiled shader tables have a different order. Keep their indices stable. */
+    static const struct { enum CrtMode next; const char *label; } modes[] = {
+        [CRT_OFF]        = { CRT_HIGH_CLEAN, "CRT Off" },
+        [CRT_HIGH_CLEAN] = { CRT_HIGH_DIRTY, "High Res - Clean" },
+        [CRT_HIGH_DIRTY] = { CRT_LOW_CLEAN,  "High Res - Dirty" },
+        [CRT_LOW_CLEAN]  = { CRT_LOW_DIRTY,  "Low Res - Clean" },
+        [CRT_LOW_DIRTY]  = { CRT_OFF,        "Low Res - Dirty" },
+    };
+    crt_mode = modes[crt_mode].next;
+    if (crt_mode == CRT_OFF) crt_reset();
+    show_crt_notice(modes[crt_mode].label);
+    repaint = true;
+}
+#endif
+
 static void process_events(void)
 {
     SDL_Event ev;
     while (SDL_PollEvent(&ev)) {
         switch (ev.type) {
+#ifdef TDE_CRT
+        case SDL_EVENT_RENDER_DEVICE_RESET:
+        case SDL_EVENT_RENDER_TARGETS_RESET:
+            crt_reset();
+            repaint = true;
+            break;
+#endif
         case SDL_EVENT_QUIT:
             host_shutdown();
             exit(0);
         case SDL_EVENT_KEY_UP:
+#ifdef TDE_CRT
+            if (crt_shortcut(&ev.key)) break;
+#endif
             if (key_hook) key_hook(ev.key.scancode, ev.key.mod, false, false);
             break;
         case SDL_EVENT_KEY_DOWN: {
@@ -553,6 +667,12 @@ static void process_events(void)
                     SDL_SetWindowFullscreen(window, !(SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN));
                 break;
             }
+#ifdef TDE_CRT
+            if (crt_shortcut(&ev.key)) {
+                if (!ev.key.repeat) cycle_crt();
+                break;
+            }
+#endif
             if (key_hook && key_hook(ev.key.scancode, ev.key.mod, true, ev.key.repeat)) break;
             if (ev.key.repeat && input_paused()) break;
             if (kb_active()) {                      /* PORT: key bindings while driving */
