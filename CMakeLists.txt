@@ -36,9 +36,6 @@ if(TDE_CRT)
     if(NOT WIN32 OR CMAKE_CROSSCOMPILING OR NOT IS_DIRECTORY "${TDE_CRT_ASSETS}/shaders_slang")
         message(FATAL_ERROR "TDE_CRT requires a native Windows build and a prepared TDE_CRT_ASSETS directory")
     endif()
-    if(SDL3_VERSION VERSION_LESS 3.4.0)
-        message(FATAL_ERROR "TDE_CRT requires SDL 3.4 or newer for PNG lookup textures")
-    endif()
     find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
     find_program(TDE_GLSLANG NAMES glslang glslangValidator REQUIRED)
     find_program(TDE_SPIRV_CROSS NAMES spirv-cross REQUIRED)
@@ -49,12 +46,14 @@ if(TDE_CRT)
         target_link_options(tde_crt_compile PRIVATE -municode)
     endif()
     set(crt_header "${CMAKE_CURRENT_BINARY_DIR}/generated/crt_data.h")
-    file(GLOB_RECURSE crt_inputs CONFIGURE_DEPENDS "${TDE_CRT_ASSETS}/shaders_slang/*")
+    file(GLOB_RECURSE crt_inputs CONFIGURE_DEPENDS
+        "${TDE_CRT_ASSETS}/shaders_slang/*.slang" "${TDE_CRT_ASSETS}/shaders_slang/*.slangp"
+        "${TDE_CRT_ASSETS}/licenses/*.txt")
     add_custom_command(OUTPUT "${crt_header}"
         COMMAND Python3::Interpreter -I -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/crt_pack.py"
             --compiler $<TARGET_FILE:tde_crt_compile> --glslang "${TDE_GLSLANG}"
             --cross "${TDE_SPIRV_CROSS}" --assets "${TDE_CRT_ASSETS}" --output "${crt_header}"
-        DEPENDS tde_crt_compile tools/crt_pack.py tools/prepare_crt.py
+        DEPENDS tde_crt_compile tools/crt_pack.py tools/prepare_crt.py tools/crt_signals.py
             "${TDE_GLSLANG}" "${TDE_SPIRV_CROSS}" ${crt_inputs}
         VERBATIM)
     target_sources(testdrive-enhanced PRIVATE "${crt_header}")

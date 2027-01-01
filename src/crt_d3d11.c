@@ -30,7 +30,7 @@ typedef struct {
 
 #include "crt_data.h"
 
-enum { PASS_COUNT = SDL_arraysize(passes), LUT_COUNT = SDL_arraysize(luts) };
+enum { PASS_COUNT = SDL_arraysize(passes) };
 
 typedef struct {
     ID3D11RenderTargetView *rtv;
@@ -51,7 +51,6 @@ struct CrtPipeline {
     ID3D11Buffer *quad, *constants[4];
     ID3D11InputLayout *layout;
     ID3D11SamplerState *sampler[2];
-    ID3D11ShaderResourceView *lut[LUT_COUNT];
     Layer layer[PASS_COUNT];
     unsigned input_w, input_h, view_w, view_h;
 };
@@ -75,7 +74,6 @@ void crt_destroy(CrtPipeline *p)
         RELEASE(l->vertex);
         RELEASE(l->pixel);
     }
-    for (unsigned i = 0; i < LUT_COUNT; ++i) RELEASE(p->lut[i]);
     for (unsigned i = 0; i < 2; ++i) RELEASE(p->sampler[i]);
     for (unsigned i = 0; i < 4; ++i) RELEASE(p->constants[i]);
     RELEASE(p->layout);
@@ -83,30 +81,6 @@ void crt_destroy(CrtPipeline *p)
     RELEASE(p->immediate);
     RELEASE(p->device);
     SDL_free(p);
-}
-
-static bool load_lut(CrtPipeline *p, unsigned i)
-{
-    SDL_IOStream *io = SDL_IOFromConstMem(luts[i].data, luts[i].length);
-    if (!io) return false;
-    SDL_Surface *png = SDL_LoadPNG_IO(io, true);
-    if (!png) return false;
-    SDL_Surface *rgba = SDL_ConvertSurface(png, SDL_PIXELFORMAT_RGBA32);
-    SDL_DestroySurface(png);
-    if (!rgba) return false;
-    D3D11_TEXTURE2D_DESC desc = {
-        .Width = (UINT)rgba->w, .Height = (UINT)rgba->h, .MipLevels = 1, .ArraySize = 1,
-        .Format = DXGI_FORMAT_R8G8B8A8_UNORM, .SampleDesc = {1, 0},
-        .Usage = D3D11_USAGE_IMMUTABLE, .BindFlags = D3D11_BIND_SHADER_RESOURCE
-    };
-    D3D11_SUBRESOURCE_DATA data = { rgba->pixels, (UINT)rgba->pitch, 0 };
-    ID3D11Texture2D *texture = NULL;
-    HRESULT hr = ID3D11Device_CreateTexture2D(p->device, &desc, &data, &texture);
-    SDL_DestroySurface(rgba);
-    if (FAILED(hr)) return false;
-    hr = ID3D11Device_CreateShaderResourceView(p->device, (ID3D11Resource *)texture, NULL, &p->lut[i]);
-    RELEASE(texture);
-    return SUCCEEDED(hr);
 }
 
 CrtPipeline *crt_create(ID3D11Device *d)
@@ -145,8 +119,6 @@ CrtPipeline *crt_create(ID3D11Device *d)
         };
         if (FAILED(ID3D11Device_CreateSamplerState(d, &sampler, &p->sampler[i]))) goto fail;
     }
-    for (unsigned i = 0; i < LUT_COUNT; ++i)
-        if (!load_lut(p, i)) goto fail;
     for (unsigned i = 0; i < PASS_COUNT; ++i) {
         Layer *l = &p->layer[i];
         const Pass *pass = &passes[i];
@@ -260,7 +232,6 @@ static void parameters(CrtPipeline *p, unsigned i, unsigned variant, unsigned fr
 static ID3D11ShaderResourceView *lookup(CrtPipeline *p, ID3D11ShaderResourceView *source, int image)
 {
     if (image == -1) return source;
-    if (image < -1) return p->lut[-image - 2];
     if (image >= PASS_COUNT) return p->layer[image - PASS_COUNT].history.srv;
     return p->layer[image].target.srv;
 }

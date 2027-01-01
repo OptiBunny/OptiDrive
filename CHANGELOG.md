@@ -21,9 +21,15 @@ OptiDrive is a fork of [Krzysztof Kania’s Test Drive Enhanced v1.2.0](https://
 
 The menu and station fixes build on [pillowcloud’s diagnosis and proposed changes](https://github.com/kylofon/testdrive-enhanced/pull/4).
 
+### CRT shaders on Windows
+
+- Choose **High Res** or **Low Res** in **Game settings → Graphics**. **Clean** keeps colours distinct. **Dirty** blends neighbouring colours. All four [Retro Crisis DOS Flat presets](https://github.com/RetroCrisis/Retro-Crisis-GDV-NTSC/releases/tag/20260927) start disabled.
+- Press **F12** in menus or while driving to cycle through **Off → High Res – Clean → High Res – Dirty → Low Res – Clean → Low Res – Dirty → Off**. The name appears briefly. Your saved choice stays the same. A driving control assigned to F12 takes priority while driving.
+- The effect covers DOS and Amiga screens. It selects 1080p, 1440p or 4K tuning as the picture size changes. If Direct3D 11 cannot run it, you can still play with the normal picture.
+- The presets build on work by guest(r), Dr. Venom, Themaister and other [shader contributors](https://github.com/libretro/slang-shaders/tree/3f4b8a3570d77de3f954effe053f62e855350885/crt/shaders/guest). OptiDrive supplies its own NTSC signal stages. The Windows ZIP includes shader credits, the GPLv3 license and directions to the matching source.
+
 ### Launcher
 
-- Added four optional Retro Crisis DOS Flat CRT presets to **Graphics** on Windows. Press **F12** to cycle through Off, High Res Clean, High Res Dirty, Low Res Clean and Low Res Dirty. The preset name appears briefly and your saved choice stays the same. The shader starts off, works with PC and Amiga screens and automatically adapts to the displayed picture size. The presets use [Retro Crisis GDV-NTSC](https://github.com/RetroCrisis/Retro-Crisis-GDV-NTSC/releases/tag/20260927), based on work by guest(r), Dr. Venom, Themaister and other [shader contributors](https://github.com/libretro/slang-shaders/tree/3f4b8a3570d77de3f954effe053f62e855350885/crt/shaders/guest).
 - **Version and Amiga** brings both presets, game rules and all 11 Amiga options together. Each preset selects matching rules. Switching to PC preserves your Amiga choices.
 - Switch tabs without losing edits. **Apply**, **Cancel** and **Reset to defaults** cover all three tabs. Reset preserves paths, launcher preferences and scores.
 - Fixed **All features** when only some options were checked. Clarified the presets, traffic, passing lanes and disk requirements.
