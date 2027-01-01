@@ -23,6 +23,7 @@ The menu and station fixes build on [pillowcloud’s diagnosis and proposed chan
 
 ### Launcher
 
+- Added four optional Retro Crisis DOS Flat CRT presets to **Graphics** on Windows. Press **F12** to cycle through Off, High Res Clean, High Res Dirty, Low Res Clean and Low Res Dirty. The preset name appears briefly and your saved choice stays the same. The shader starts off, works with PC and Amiga screens and automatically adapts to the displayed picture size. The presets use [Retro Crisis GDV-NTSC](https://github.com/RetroCrisis/Retro-Crisis-GDV-NTSC/releases/tag/20260927), based on work by guest(r), Dr. Venom, Themaister and other [shader contributors](https://github.com/libretro/slang-shaders/tree/3f4b8a3570d77de3f954effe053f62e855350885/crt/shaders/guest).
 - **Version and Amiga** brings both presets, game rules and all 11 Amiga options together. Each preset selects matching rules. Switching to PC preserves your Amiga choices.
 - Switch tabs without losing edits. **Apply**, **Cancel** and **Reset to defaults** cover all three tabs. Reset preserves paths, launcher preferences and scores.
 - Fixed **All features** when only some options were checked. Clarified the presets, traffic, passing lanes and disk requirements.

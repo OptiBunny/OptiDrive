@@ -41,6 +41,7 @@ struct Look {
     int resScale = 4;        // --res-scale
     bool spriteMax = true;   // --sprite-detail max / auto
     int frameRate = 60;      // --frame-rate
+    int crt = 0;             // CRT_PRESETS selection, 0 = off
 };
 
 class LauncherFrame : public wxFrame {
@@ -121,6 +122,7 @@ private:
     wxChoice* resolution_ = nullptr;
     wxChoice* detail_ = nullptr;
     wxSpinCtrl* frameRate_ = nullptr;
+    wxChoice* crt_ = nullptr;
     Look look_;  // saved
 
     // The Controls tab: one button per action.

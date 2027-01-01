@@ -53,10 +53,18 @@ Open **Game settings** and switch tabs with a click, Ctrl+Tab or Ctrl+Shift+Tab.
 | Tab | What you can change |
 | --- | --- |
 | Version and Amiga | PC or Amiga preset, game rules and all 11 Amiga features |
-| Graphics | Window size, fullscreen, resolution, sprite detail and frame rate |
+| Graphics | Window size, fullscreen, resolution, sprite detail, frame rate and an optional CRT shader |
 | Controls | Mouse controls, keyboard handling and key bindings |
 
 **PC** turns off Amiga features and remembers your choices. **Amiga** restores them. For the Amiga showroom, gas station and replay menu together, select **Menus and stations**. With that option off, you get the DOS screens. Both versions have the same five cars. If OptiDrive cannot match the selected car’s filename to an entry on the Amiga disk, it uses the DOS station.
+
+### CRT shaders
+
+In a [Windows build with shaders](REFERENCE.md#optional-crt-shaders-on-windows), open **Game settings → Graphics → CRT shader (Retro Crisis)**. Start with **Low Res – Clean** for the original 320×200 picture. Choose **Dirty** for more colour blending, or try **High Res** with the enhanced road view.
+
+Press **F12** in menus or while driving to cycle through **Off → High Res – Clean → High Res – Dirty → Low Res – Clean → Low Res – Dirty → Off**. The name appears briefly on screen. If you assigned F12 to a driving control, that control takes priority while driving.
+
+The effect starts **Off** by default. Each launch uses the preset saved in the launcher. F12 changes only the current session and leaves the road resolution, game rules and scores alone.
 
 ### Game rules
 
@@ -98,6 +106,7 @@ Saving a qualifying name creates a missing table. If you see **SCORE NOT SAVED**
 | Select gamepad or keyboard | Ctrl+J or Ctrl+K |
 | Turn sound on or off | Ctrl+S or Ctrl+Q |
 | Toggle fullscreen | Alt+Enter |
+| Cycle CRT shaders in Windows shader builds | F12 |
 
 On a gamepad, use the left stick or D-pad and the A button to confirm. To change the driving keys, open **Game settings → Controls**.
 
@@ -128,5 +137,7 @@ You can [support Krzysztof Kania’s work on Test Drive Enhanced](https://buymea
 ## License
 
 The code is available under the [MIT license](LICENSE). *Test Drive* and the original game data belong to their respective owners.
+
+The optional [CRT build inputs](REFERENCE.md#optional-crt-shaders-on-windows) have separate notices and licence terms.
 
 [Amiga Topaz](https://fontstruct.com/fontstructions/show/675155) by Patrick H. Lauke is licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). It recreates the Amiga’s `topaz.font`. The upstream project’s only change was to convert it to 8×8 cells in [font8.c](src/amiga/font8.c). See the [font archive and notices](licenses/amiga-topaz/).

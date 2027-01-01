@@ -58,6 +58,13 @@ DOS requires an average of at least 50 mph. Amiga uses the stage time limit on t
 | Resolution | Lower it if driving stutters. The default is 1280×800. |
 | Sprite detail | Choose **Maximum** for the most detailed artwork at every distance, or **By distance** to use smaller sprites farther away. |
 | Frame rate | The default is 60 frames per second. Set it to 0 to draw as fast as the computer allows. |
+| CRT shader (Retro Crisis) | Choose **Off** for the original output. Try **Low Res** for 320×200 or **High Res** for more detail. **Clean** keeps colours distinct. **Dirty** blends neighbouring colours more. |
+
+The shader starts **Off**. It applies to the whole game, including PC and Amiga menus. **Low Res** and **High Res** change the CRT effect only. Use **Resolution** to change how much detail the game draws.
+
+Press **F12** in the game to try the next choice in the list. After **Low Res – Dirty** it returns to **Off**. Your saved choice stays the same. A custom F12 driving control takes priority during a drive.
+
+Use the launcher and game from the same [Windows shader build](../REFERENCE.md#optional-crt-shaders-on-windows). The option is greyed out in builds without the shaders. If the graphics device cannot run the effect, the game continues with the normal picture.
 
 **Reset graphics** restores display defaults. Your Amiga artwork choices stay on the **Version and Amiga** tab.
 

@@ -1,10 +1,12 @@
 /* Test Drive Enhanced — entry point.
  *
  * usage: testdrive-enhanced [--game-dir DIR] [--scale N] [--fullscreen] [--res-scale N] [--frame-rate FPS]
+ *                           [--crt off|low-clean|low-dirty|high-clean|high-dirty]
  *                           [--sprite-detail max|auto] [--bios-keys] [--mouse] [--keys NAME=CODE,...]
  *                           [--amiga LIST] [--amiga-disk PATH] [--check]
  *                           [--rules dos|amiga]
  *   --res-scale  output resolution as a multiple of 320x200 (default 4, 1..8)
+ *   --crt        Retro Crisis DOS display preset (default off)
  *   --frame-rate drawing rate while driving (default 60; 0 = as fast as possible)
  *   --sprite-detail max (default): the most detailed sprite of every car and object at every distance;
  *                auto: the sprite scale chosen by distance
@@ -33,6 +35,7 @@
 #include <string.h>
 
 #include "amiga_opts.h"
+#include "crt.h"
 #include "host.h"
 #include "keybind.h"
 #include "mem.h"
@@ -45,6 +48,7 @@ static int usage(const char *prog)
 {
     fprintf(stderr,
             "usage: %s [--game-dir DIR] [--scale N] [--fullscreen] [--res-scale N] [--frame-rate FPS]\n"
+            "          [--crt off|low-clean|low-dirty|high-clean|high-dirty]\n"
             "          [--sprite-detail max|auto] [--bios-keys] [--mouse] [--keys NAME=CODE,...]\n"
             "          [--amiga all|intro,menu,dashboards,music,projection,sky,cliffs,traffic,cops,wide-roads,signs]\n"
             "          [--amiga-disk PATH] [--rules dos|amiga] [--check]\n", prog);
@@ -65,6 +69,7 @@ int main(int argc, char **argv)
 {
     const char *dir = "Game";
     int scale = 3, res_scale = 4;
+    enum CrtMode crt_mode = CRT_OFF;
     bool check = false, rate_set = false, fullscreen = false;
     kb_init(KB_DOS);
     for (int i = 1; i < argc; i++) {
@@ -78,6 +83,15 @@ int main(int argc, char **argv)
         }
         else if (!strcmp(a, "--res-scale") && v) {
             if (!read_number(v, 1, 8, &res_scale)) return usage(argv[0]);
+            i++;
+        }
+        else if (!strcmp(a, "--crt") && v) {
+            if (!strcmp(v, "off")) crt_mode = CRT_OFF;
+            else if (!strcmp(v, "low-clean")) crt_mode = CRT_LOW_CLEAN;
+            else if (!strcmp(v, "low-dirty")) crt_mode = CRT_LOW_DIRTY;
+            else if (!strcmp(v, "high-clean")) crt_mode = CRT_HIGH_CLEAN;
+            else if (!strcmp(v, "high-dirty")) crt_mode = CRT_HIGH_DIRTY;
+            else return usage(argv[0]);
             i++;
         }
         else if (!strcmp(a, "--fullscreen")) fullscreen = true;
@@ -129,6 +143,7 @@ int main(int argc, char **argv)
         return 0;
     }
 
+    crt_set_mode(crt_mode);
     if (!host_init(dir, scale)) return 1;
     if (fullscreen) host_set_fullscreen(true);
     gfx_set_output_scale(res_scale);
