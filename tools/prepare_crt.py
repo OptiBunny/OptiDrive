@@ -38,12 +38,12 @@ Retro Crisis GDV-NTSC, DOS Flat presets, release 20260927
 https://github.com/RetroCrisis/Retro-Crisis-GDV-NTSC/releases/tag/20260927
 The original GPL version 3 license is in Retro-Crisis-GDV-NTSC.txt.
 
-Guest Advanced NTSC, shader passes and lookup textures
+Guest Advanced NTSC, twelve GPL-2.0-or-later shader sources
 https://github.com/libretro/slang-shaders/tree/{GUEST_COMMIT}/crt/shaders/guest
 The files under shaders_slang are original inputs with their notices intact.
-The Guest passes credit guest(r), Dr. Venom and other contributors. The
-NTSC-Adaptive passes credit Themaister's NTSC shader. See individual source
-files for the copyright notices and license terms that accompany them.
+The Guest passes credit guest(r) and Dr. Venom. OptiDrive supplies its own
+passthrough and NTSC signal stages. These DOS presets disable lookup textures.
+See licenses/CRT.md in the matching OptiDrive source for the full credits.
 
 The OptiDrive build helper tools/prepare_crt.py records the download URLs,
 revisions and SHA-256 checksums needed to reproduce this source set.
@@ -75,15 +75,7 @@ GUEST = {
     "advanced/deconvergence-ntsc.slang": "93326a53f688c31f01d740f50bd5de0efabb96e952edb27631c7d86e826c9ef0",
     "advanced/gaussian_vertical.slang": "869e6d0eb1b630ab8e5b3ff9868df3cf9a7a6ba33d768dcc9ecc0ea93b36b359",
     "advanced/linearize-ntsc.slang": "25708f1e8067dabe30c72823689568123698ac0674c6e1aad5278bb521391174",
-    "advanced/lut/inv-trinitron-lut.png": "2acb6633e4dede7f36e3e62b7aa9d0ed76ecfbc5cb7ed7f3f8813dddec0e9145",
-    "advanced/lut/nec-lut.png": "86ec3d2e21138845cb73500e915425582b991e173a4149fa192a62d798382b59",
-    "advanced/lut/ntsc-lut.png": "a23ae9d27d6d5f9073d4a84678187f54758b329387c47686294ea979dcde6d03",
-    "advanced/lut/trinitron-lut.png": "bcc8c237eb39ed2a632554959cb4c5e0dd52b59a4922745b46b7525fc6b6b61a",
-    "advanced/ntsc/ntsc-pass1.slang": "31788bb4b9929e66ed656ff4b32bb419dec744263f4f4ac7c989ca300481fbc3",
-    "advanced/ntsc/ntsc-pass2.slang": "572cb5da08482742ba849b04f65f2ce4bbde8bba495213e7c2e9069582ba2aaa",
-    "advanced/ntsc/ntsc-pass3.slang": "1b8f9c6bd9738355498155e49be6491ff7b6ab7e436994974bbdeea4163d9a6b",
     "advanced/pre-shaders-afterglow.slang": "1c4e57ff95acc881d761d95196fce8e3000701750868187907c4cffad5c6d4b7",
-    "advanced/stock.slang": "fa7d346e3706a351aa77dc8e77bd049b8bfde635baf4376fedcf81f38d9a4008",
     "hd/bloom_horizontal.slang": "417824f3056a57067ad57b6bb973aa321450fd3033f5c39b375d1e478e2bb074",
     "hd/gaussian_horizontal.slang": "a74c7251b0cd71092611b2b696fd737e9f635525dbce7d8b5da10a664af1f225",
 }

@@ -10,7 +10,8 @@ import tempfile
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from prepare_crt import verify_assets
+from prepare_crt import GUEST_ROOT, verify_assets
+from crt_signals import signal_passes
 
 MODES = ("Low Res - Clean", "Low Res - Dirty", "High Res - Clean", "High Res - Dirty")
 SCREENS = ("1080p", "1440p", "4K")
@@ -106,29 +107,27 @@ def stage_info(out, name, stage, presets, defaults):
     return array([blob, array(blocks or ["{0,0,NULL}"])])
 
 
-def bindings(meta, index, config, aliases, textures):
+def bindings(meta, index, config, aliases):
     samplers = {s["slot"]: s["name"] for s in meta["samplers"]}
     result = []
     for tex in meta["textures"]:
         slot, key = tex["slot"], tex["name"]
-        if slot >= 16 or samplers.pop(slot, "") != "_" + key + "_sampler":
+        if not 0 <= slot < 16 or samplers.pop(slot, "") != "_" + key + "_sampler":
             raise ValueError(f"Unsupported sampler for {key}")
-        if key in textures:
-            image = -2 - textures.index(key)
-            linear = True
+        if key == "Source":
+            image = index - 1
+        elif key == "OriginalHistory0":
+            image = -1
+        elif key.endswith("Feedback"):
+            image = aliases[key.removesuffix("Feedback")] + int(config["shaders"])
+        elif key in aliases:
+            image = aliases[key]
         else:
-            if key == "Source":
-                image = index - 1
-            elif key == "OriginalHistory0":
-                image = -1
-            elif key.endswith("Feedback"):
-                image = aliases[key.removesuffix("Feedback")] + int(config["shaders"])
-            else:
-                image = aliases[key]
-            if image == index or index < image < int(config["shaders"]):
-                raise ValueError(f"Forward reference {key}")
-            source = image % int(config["shaders"]) + 1 if image >= 0 else index
-            linear = config[f"filter_linear{source}"] == "true"
+            raise ValueError(f"Unexpected shader input {key}")
+        if image == index or index < image < int(config["shaders"]):
+            raise ValueError(f"Forward reference {key}")
+        source = image % int(config["shaders"]) + 1 if image >= 0 else index
+        linear = config[f"filter_linear{source}"] == "true"
         result.append(array([slot, image, int(linear)]))
     if samplers:
         raise ValueError("Unexpected sampler bindings")
@@ -144,12 +143,14 @@ def pack(out, assets, args, tmp):
     passes = int(config["shaders"])
     directory = root / "4K Flat"
     aliases = {config[f"alias{i}"]: i for i in range(passes) if config[f"alias{i}"]}
-    textures = config["textures"].split(";")
-    if len(textures) != 4 or passes != 18:
+    if passes != 18:
         raise ValueError("Unexpected preset layout")
-    luts = [emit_blob(out, name, assets[reference(directory, config[name], assets).as_posix()])
-            for name in textures]
-    print(f"static const Blob luts[] = {array(luts)};", file=out)
+    # Resolve the original preset names against our four built-in stages.
+    # No stock, NTSC-Adaptive or PNG file from an old cache is read.
+    assets = dict(assets)
+    prefix = "shaders_slang/" + GUEST_ROOT + "advanced/"
+    for name, program in signal_passes(presets).items():
+        assets[prefix + name] = program.encode("utf-8")
     shaders = {}
     stages = []
     for i in range(passes):
@@ -157,6 +158,14 @@ def pack(out, assets, args, tmp):
         if path not in shaders:
             print("Building", path.name, flush=True)
             src = assets[path.as_posix()].decode("utf-8-sig")
+            if path.name == "pre-shaders-afterglow.slang":
+                # All twelve profiles bypass color lookup. Specialize that branch
+                # at compile time. Any remaining LUT sampler fails bindings().
+                default = re.search(r'^#pragma parameter TNTC\s+"[^"]*"\s+(\S+)', src, re.M)
+                if (not default or any(float(p.get("TNTC", default[1])) != 0 for p in presets)
+                        or src.count("#define TNTC params.TNTC") != 1):
+                    raise ValueError("Expected disabled CRT color lookup")
+                src = src.replace("#define TNTC params.TNTC", "#define TNTC 0.0")
             vs, ps = [translate(src, stage, tmp, args) for stage in ("vertex", "fragment")]
             if vs[1]["textures"] or vs[1]["samplers"] or vs[1]["inputs"] != [
                     {"semantic": "TEXCOORD", "index": 0, "mask": 15},
@@ -166,7 +175,7 @@ def pack(out, assets, args, tmp):
             shaders[path] = (stage_info(out, f"vs{i}", vs, presets, defaults),
                              stage_info(out, f"ps{i}", ps, presets, defaults), ps[1])
         vertex, pixel, metadata = shaders[path]
-        inputs = bindings(metadata, i, config, aliases, textures)
+        inputs = bindings(metadata, i, config, aliases)
         if config[f"srgb_framebuffer{i}"] != "false" or config[f"wrap_mode{i}"] != "clamp_to_border":
             raise ValueError("Unrecognized framebuffer or sampler")
 

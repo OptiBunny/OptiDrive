@@ -88,9 +88,9 @@ If you have a shared-only SDK, add `-DTDE_STATIC_SDL=OFF` to use the SDK’s pre
 
 ### Optional CRT shaders on Windows
 
-Build the game and launcher together on Windows. The regular build leaves this feature out. Use SDL 3.4 or newer with PNG support, Python 3.10 or newer, the Windows Direct3D compiler development files, glslang and SPIRV-Cross. Put `glslang` (or `glslangValidator`) and `spirv-cross` on your build path. The local Windows build used glslang 16.7.0 and SPIRV-Cross 1.4.370.0.
+Build the game and launcher together on Windows. The regular build leaves this feature out. Use SDL 3.4 or newer, Python 3.10 or newer, the Windows Direct3D compiler development files, glslang and SPIRV-Cross. Put `glslang` (or `glslangValidator`) and `spirv-cross` on your build path. The local Windows build used glslang 16.7.0 and SPIRV-Cross 1.4.370.0.
 
-From the source folder, use a dedicated directory outside the checkout for the original shader inputs. Only the first command needs network access when that directory is missing.
+From the source folder, use a fresh directory outside the checkout for the original shader inputs. The preparation tool never overwrites an earlier input set. Only the first command needs network access when that directory is missing.
 
 ```bash
 python tools/prepare_crt.py --output ../optidrive-crt-inputs
@@ -98,13 +98,23 @@ cmake -S . -B build-crt -G Ninja -DCMAKE_BUILD_TYPE=Release -DTDE_CRT=ON -DTDE_C
 cmake --build build-crt
 ```
 
-The preparation tool checks the original files against pinned SHA-256 values. Add `--check` to verify an existing directory offline. The build compiles 18 passes and embeds the resulting shaders, the four lookup textures and the preset values in the game. The build tools, RetroArch and external shader files are unnecessary at play time.
+The preparation tool checks the original files against pinned SHA-256 values. Add `--check` to verify an existing directory offline. The 18 passes use twelve Guest shaders and OptiDrive’s passthrough and NTSC stages. The game embeds the compiled shaders and preset values. All twelve preset files disable colour lookup, so the build omits the lookup images. The build tools, RetroArch and external shader files are unnecessary at play time.
 
 The game uses Direct3D 11 feature level 11.0 or higher for the effect. It picks the nearest preset family by the height of the displayed 4:3 picture. Below 1260 pixels it uses 1080p tuning, from 1260 through 1799 it uses 1440p, and from 1800 it uses 4K. Resizing can change that tuning. The Low Res or High Res choice stays yours. If the device cannot run the shader the game reports the fallback on standard error and displays the unfiltered picture.
 
 **F12** advances from the current preset in the order `off` → `high-clean` → `high-dirty` → `low-clean` → `low-dirty` → `off`. Each press changes just this session. A driving action bound to F12 takes precedence while driving.
 
-The [Retro Crisis GDV-NTSC presets](https://github.com/RetroCrisis/Retro-Crisis-GDV-NTSC/releases/tag/20260927) ship with a GPLv3 licence. The [Guest Advanced NTSC sources and lookup textures](https://github.com/libretro/slang-shaders/tree/3f4b8a3570d77de3f954effe053f62e855350885/crt/shaders/guest) have their own notices. Keep the sources and the prepared `licenses` folder together. Before distributing a shader build, verify the terms for every pass and texture and meet the applicable notice and corresponding source requirements.
+The [shader credits and licensing notes](licenses/CRT.md) cover the inputs and the Windows game with shaders. Keep the matching source available with any binary distribution.
+
+The Windows x64 package uses LLVM-MinGW Clang 23.1.7, wxWidgets 3.2.12 and [SDL 3.4.16](https://github.com/libsdl-org/SDL/releases/tag/release-3.4.16). To build the same static SDL library, unpack the official `SDL3-3.4.16.zip` source next to this checkout and run the following from the OptiDrive source folder with LLVM-MinGW on your path.
+
+```bash
+cmake -S ../SDL3-3.4.16 -B build-sdl -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_RC_COMPILER=windres -DSDL_STATIC=ON -DSDL_SHARED=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DCMAKE_C_FLAGS="-ffunction-sections -fdata-sections" -DCMAKE_INSTALL_LIBDIR=lib
+cmake --build build-sdl
+cmake --install build-sdl --prefix "$PWD/sdk-sdl"
+```
+
+Add `-DSDL3_DIR="$PWD/sdk-sdl/lib/cmake/SDL3"` to the shader configure command. Use `-DTDE_LAUNCHER=OFF` for the game alone. For the separate launcher, set `wxWidgets_DIR` to the folder containing the static wxWidgets CMake configuration.
 
 ### Apple Silicon
 

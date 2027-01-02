@@ -136,8 +136,8 @@ You can [support Krzysztof Kania’s work on Test Drive Enhanced](https://buymea
 
 ## License
 
-The code is available under the [MIT license](LICENSE). *Test Drive* and the original game data belong to their respective owners.
+The original port, OptiDrive code and launcher use the [MIT license](LICENSE). The Windows game with the embedded Retro Crisis presets is distributed under [GPL version 3](https://www.gnu.org/licenses/gpl-3.0.html). See the [shader credits and source instructions](licenses/CRT.md).
 
-The optional [CRT build inputs](REFERENCE.md#optional-crt-shaders-on-windows) have separate notices and licence terms.
+*Test Drive* and the original game data belong to their respective owners.
 
 [Amiga Topaz](https://fontstruct.com/fontstructions/show/675155) by Patrick H. Lauke is licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). It recreates the Amiga’s `topaz.font`. The upstream project’s only change was to convert it to 8×8 cells in [font8.c](src/amiga/font8.c). See the [font archive and notices](licenses/amiga-topaz/).
